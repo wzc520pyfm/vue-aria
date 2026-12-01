@@ -21,8 +21,11 @@
  * `TabPanels` and their contexts. The GridList slice adds `GridList` /
  * `GridListItem` / `GridListSection` / `GridListHeader` /
  * `GridListLoadMoreItem` and their contexts. The TagGroup slice adds
- * `TagGroup` / `TagList` / `Tag` and their contexts. `SelectionIndicator` is not
- * exported. Sheet, Form, and FieldError remain deferred.
+ * `TagGroup` / `TagList` / `Tag` and their contexts. The Color family slice adds
+ * `ColorField` / `ColorSlider` / `ColorThumb` / `ColorArea` / `ColorWheel` /
+ * `ColorWheelTrack` / `ColorSwatch` / `ColorSwatchPicker` /
+ * `ColorSwatchPickerItem` / `ColorPicker` and their contexts.
+ * `SelectionIndicator` is not exported. Sheet, Form, and FieldError remain deferred.
  */
 export {Button} from './Button'
 export type {ButtonType, ButtonProps, ButtonRenderProps} from './Button'
@@ -289,3 +292,62 @@ export type {
   TagProps,
   TagRenderProps,
 } from './TagGroup'
+
+export {ColorField, ColorFieldContext, ColorFieldStateContext} from './ColorField'
+export type {ColorFieldProps, ColorFieldRenderProps} from './ColorField'
+export type {ColorFieldState} from 'vue-stately/useColorFieldState'
+
+export {ColorSlider, ColorSliderContext, ColorSliderStateContext} from './ColorSlider'
+export type {ColorSliderProps, ColorSliderRenderProps} from './ColorSlider'
+export type {ColorSliderState} from 'vue-stately/useColorSliderState'
+
+export {ColorThumb} from './ColorThumb'
+export type {ColorThumbProps, ColorThumbRenderProps} from './ColorThumb'
+
+export {ColorArea, ColorAreaContext, ColorAreaStateContext} from './ColorArea'
+export type {ColorAreaProps, ColorAreaRenderProps} from './ColorArea'
+export type {ColorAreaState} from 'vue-stately/useColorAreaState'
+
+export {
+  ColorWheel,
+  ColorWheelContext,
+  ColorWheelTrack,
+  ColorWheelTrackContext,
+  ColorWheelStateContext,
+} from './ColorWheel'
+export type {
+  ColorWheelProps,
+  ColorWheelRenderProps,
+  ColorWheelTrackProps,
+  ColorWheelTrackRenderProps,
+} from './ColorWheel'
+export type {ColorWheelState} from 'vue-stately/useColorWheelState'
+
+export {ColorSwatch, ColorSwatchContext} from './ColorSwatch'
+export type {ColorSwatchProps, ColorSwatchRenderProps} from './ColorSwatch'
+
+export {
+  ColorSwatchPicker,
+  ColorSwatchPickerItem,
+  ColorSwatchPickerContext,
+} from './ColorSwatchPicker'
+export type {
+  ColorSwatchPickerProps,
+  ColorSwatchPickerRenderProps,
+  ColorSwatchPickerItemProps,
+  ColorSwatchPickerItemRenderProps,
+} from './ColorSwatchPicker'
+
+export {ColorPicker, ColorPickerContext, ColorPickerStateContext} from './ColorPicker'
+export type {ColorPickerProps, ColorPickerRenderProps} from './ColorPicker'
+export type {ColorPickerState} from 'vue-stately/useColorPickerState'
+
+export {parseColor, getColorChannels} from 'vue-stately/Color'
+export type {
+  ColorSpace,
+  ColorChannel,
+  Color,
+  ColorFormat,
+  ColorAxes,
+  ColorChannelRange,
+} from 'vue-stately/Color'

@@ -30,9 +30,17 @@ import {LabelContextKey} from './context'
 export type {SliderState, Orientation}
 
 export const SliderContextKey: InjectionKey<Record<string, any> | null> = Symbol('vue-aria-components.SliderContext')
-export const SliderStateContextKey: InjectionKey<SliderState | null> = Symbol('vue-aria-components.SliderStateContext')
-export const SliderTrackContextKey: InjectionKey<Record<string, any> | null> = Symbol('vue-aria-components.SliderTrackContext')
-export const SliderOutputContextKey: InjectionKey<Record<string, any> | null> = Symbol('vue-aria-components.SliderOutputContext')
+// Symbol.for so root / ColorSlider / Slider entry bundles share one identity
+// (plain Symbol() is inlined per entry when tsup does not split shared chunks).
+export const SliderStateContextKey: InjectionKey<SliderState | null> = Symbol.for(
+  'vue-aria-components.SliderStateContext',
+)
+export const SliderTrackContextKey: InjectionKey<Record<string, any> | null> = Symbol.for(
+  'vue-aria-components.SliderTrackContext',
+)
+export const SliderOutputContextKey: InjectionKey<Record<string, any> | null> = Symbol.for(
+  'vue-aria-components.SliderOutputContext',
+)
 export const SliderFillContextKey: InjectionKey<Record<string, any> | null> = Symbol('vue-aria-components.SliderFillContext')
 
 export {SliderContextKey as SliderContext}

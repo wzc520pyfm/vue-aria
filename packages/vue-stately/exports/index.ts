@@ -7,9 +7,11 @@
  * RangeCalendar, Date/Time Field, DatePicker, DateRangePicker, NumberField,
  * SearchField state, the Checkbox / Radio / Switch toggle state slice, and
  * the Disclosure slice (`useDisclosureState`, `useDisclosureGroupState`), and
- * the Slider slice (`useSliderState`), and the Tabs state slice
- * (`useSingleSelectListState`, `useTabListState`) on top of the interaction
- * hooks and Hero UI Vue behavior contract.
+ * the Slider slice (`useSliderState`), the Tabs state slice
+ * (`useSingleSelectListState`, `useTabListState`), and the Color family
+ * (`parseColor`, `useColorFieldState`, `useColorSliderState`,
+ * `useColorAreaState`, `useColorWheelState`, `useColorPickerState`) on top of
+ * the interaction hooks and Hero UI Vue behavior contract.
  */
 export {useOverlayTriggerState} from './useOverlayTriggerState'
 export type {
@@ -130,3 +132,38 @@ export type {DisclosureGroupProps, DisclosureGroupState} from './useDisclosureGr
 
 export {useSliderState} from './useSliderState'
 export type {SliderProps, SliderStateOptions, SliderState} from './useSliderState'
+
+export {parseColor, getColorChannels} from './Color'
+export type {
+  Color,
+  ColorSpace,
+  ColorChannel,
+  ColorFormat,
+  ColorAxes,
+  ColorChannelRange,
+} from './Color'
+
+export {useColorFieldState, useColorChannelFieldState} from './useColorFieldState'
+export type {
+  ColorFieldProps,
+  ColorFieldState,
+  ColorChannelFieldProps,
+  ColorChannelFieldState,
+  ColorChannelFieldStateOptions,
+} from './useColorFieldState'
+
+export {useColorSliderState} from './useColorSliderState'
+export type {
+  ColorSliderProps,
+  ColorSliderState,
+  ColorSliderStateOptions,
+} from './useColorSliderState'
+
+export {useColorAreaState} from './useColorAreaState'
+export type {ColorAreaProps, ColorAreaState} from './useColorAreaState'
+
+export {useColorWheelState} from './useColorWheelState'
+export type {ColorWheelProps, ColorWheelState} from './useColorWheelState'
+
+export {useColorPickerState} from './useColorPickerState'
+export type {ColorPickerProps, ColorPickerState} from './useColorPickerState'
