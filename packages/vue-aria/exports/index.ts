@@ -22,7 +22,8 @@
  * `useBreadcrumbItem`),
  * and the i18n formatter hooks (`useCollator`, `useListFormatter`),
  * and the landmark navigation hook (`useLandmark`),
- * and the clipboard hook (`useClipboard`)
+ * and the clipboard hook (`useClipboard`),
+ * and the focus-visible modality upgrade with `useFocusRing` / `FocusRing`
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -31,8 +32,21 @@ export type {PressEvent, PressEvents, PressProps, PressPropsEl, UsePressOptions,
 export {useHover} from './useHover'
 export type {HoverEvent, HoverProps, HoverPropsEl, UseHoverReturn} from './useHover'
 
-export {useFocusVisible} from './useFocusVisible'
-export type {UseFocusVisibleOptions, UseFocusVisibleReturn, FocusPropsEl} from './useFocusVisible'
+export {useFocusVisible, setInteractionModality} from './useFocusVisible'
+export type {
+  UseFocusVisibleOptions,
+  UseFocusVisibleReturn,
+  FocusPropsEl,
+  FocusVisibleProps,
+  FocusVisibleResult,
+  Modality,
+} from './useFocusVisible'
+
+export {useFocusRing} from './useFocusRing'
+export type {AriaFocusRingProps, FocusRingAria} from './useFocusRing'
+
+export {FocusRing} from './FocusRing'
+export type {FocusRingProps} from './FocusRing'
 
 export {useButton} from './useButton'
 export type {UseButtonProps, UseButtonReturn} from './useButton'

@@ -54,6 +54,9 @@ import type {
 import type {ToolbarProps, ToolbarRenderProps} from 'vue-aria-components'
 import {useToolbar as useToolbarSubpath} from 'vue-aria/useToolbar'
 import {useClipboard as useClipboardSubpath} from 'vue-aria/useClipboard'
+import {useFocusRing as useFocusRingSubpath} from 'vue-aria/useFocusRing'
+import {FocusRing as FocusRingSubpath} from 'vue-aria/FocusRing'
+import {useFocusVisible as useFocusVisibleSubpath, setInteractionModality as setInteractionModalitySubpath} from 'vue-aria/useFocusVisible'
 import {Toolbar as ToolbarSubpath, ToolbarContext as ToolbarContextSubpath} from 'vue-aria-components/Toolbar'
 import {DEFAULT_SLOT} from 'vue-aria-components'
 import * as ToolbarEntry from 'vue-aria-components/Toolbar'
@@ -349,7 +352,6 @@ describe('vue-aria main entry', () => {
       'useSelectableList',
       'useSelectableCollection',
       'useSelectableItem',
-      'useFocusRing',
       'useGridSelectionAnnouncement',
       'useHighlightSelectionDescription',
       'useDescription',
@@ -364,6 +366,23 @@ describe('vue-aria main entry', () => {
       'Provider',
       'useContextProps',
       'useSlottedContext',
+      'isFocusVisible',
+      'useFocusVisibleListener',
+      'addWindowFocusTracking',
+      'getInteractionModality',
+      'useInteractionModality',
+      'getPointerType',
+      'changeHandlers',
+      'hasSetupGlobalListeners',
+      'useEvent',
+      'DIRECTORY_DRAG_TYPE',
+      'isTextDropItem',
+      'isFileDropItem',
+      'isDirectoryDropItem',
+      'useDrag',
+      'useDrop',
+      'DropZone',
+      'SSRProvider',
     ]
     for (const name of vueAriaAbsent) {
       expect(vueAriaRoot as Record<string, unknown>, name).not.toHaveProperty(name)
@@ -387,6 +406,14 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).toHaveProperty('useLandmark')
     expect(vueAriaRoot).toHaveProperty('useClipboard')
     expect(useClipboardSubpath).toBe(vueAriaRoot.useClipboard)
+    expect(vueAriaRoot).toHaveProperty('useFocusVisible')
+    expect(vueAriaRoot).toHaveProperty('setInteractionModality')
+    expect(vueAriaRoot).toHaveProperty('useFocusRing')
+    expect(vueAriaRoot).toHaveProperty('FocusRing')
+    expect(useFocusVisibleSubpath).toBe(vueAriaRoot.useFocusVisible)
+    expect(setInteractionModalitySubpath).toBe(vueAriaRoot.setInteractionModality)
+    expect(useFocusRingSubpath).toBe(vueAriaRoot.useFocusRing)
+    expect(FocusRingSubpath).toBe(vueAriaRoot.FocusRing)
     expect(vueAriaRoot).not.toHaveProperty('CollatorOptions')
     expect(vueAriaRoot).not.toHaveProperty('ListFormatterOptions')
     expect(vueAriaRoot).not.toHaveProperty('UNSTABLE_createLandmarkController')
@@ -394,7 +421,6 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).not.toHaveProperty('LandmarkManager')
     expect(vueAriaRoot).not.toHaveProperty('hookData')
     expect(vueAriaRoot).not.toHaveProperty('useFocusable')
-    expect(vueAriaRoot).not.toHaveProperty('useFocusRing')
     expect(vueAriaRoot).not.toHaveProperty('RouterProvider')
     expect(vueAriaRoot).not.toHaveProperty('DIRECTORY_DRAG_TYPE')
     expect(vueAriaRoot).not.toHaveProperty('isTextDropItem')
@@ -408,11 +434,19 @@ describe('vue-aria main entry', () => {
     expect(vueStatelyRoot).not.toHaveProperty('useListFormatter')
     expect(vueStatelyRoot).not.toHaveProperty('useLandmark')
     expect(vueStatelyRoot).not.toHaveProperty('useClipboard')
+    expect(vueStatelyRoot).not.toHaveProperty('useFocusRing')
+    expect(vueStatelyRoot).not.toHaveProperty('FocusRing')
+    expect(vueStatelyRoot).not.toHaveProperty('setInteractionModality')
+    expect(vueStatelyRoot).not.toHaveProperty('useFocusVisible')
     expect(vueStatelyRoot).not.toHaveProperty('UNSTABLE_useFilteredListState')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useCollator')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useListFormatter')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useLandmark')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useClipboard')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('useFocusRing')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('FocusRing')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('setInteractionModality')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('useFocusVisible')
     expect(vueAriaComponentsRoot).not.toHaveProperty('UNSTABLE_createLandmarkController')
 
     const vueStatelyAbsent = ['useToggle', 'useFormValidationState', 'useEvent']
