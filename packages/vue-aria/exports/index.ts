@@ -20,7 +20,8 @@
  * `useColorSlider`, `useColorArea`, `useColorWheel`, `useColorSwatch`),
  * and the Link / Breadcrumbs hooks (`useLink`, `useBreadcrumbs`,
  * `useBreadcrumbItem`),
- * and the i18n formatter hooks (`useCollator`, `useListFormatter`)
+ * and the i18n formatter hooks (`useCollator`, `useListFormatter`),
+ * and the landmark navigation hook (`useLandmark`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -346,3 +347,12 @@ export type {
   AriaBreadcrumbItemProps,
   BreadcrumbItemAria,
 } from './useBreadcrumbs'
+
+export {useLandmark} from './useLandmark'
+export type {
+  AriaLandmarkRole,
+  AriaLandmarkProps,
+  LandmarkAria,
+  LandmarkController,
+  LandmarkControllerOptions,
+} from './useLandmark'
