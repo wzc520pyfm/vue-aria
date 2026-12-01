@@ -235,7 +235,22 @@ Forced deviations (Vue composition constraints; not claimed as official RAC pari
 
 - `ColorSwatchPickerItem` is a declarative marker child: `ColorSwatchPicker` reads its props/slots and renders them through existing `ListBox` / `ListBoxItem` (the collection walker only recognizes `ListBoxItem` by name). ListBox source is unchanged. The ListBox root may still carry its own `react-aria-ListBox` class alongside `react-aria-ColorSwatchPicker`.
 
-Deferred (do not start): Autocomplete, Form / FieldError, calendar heading/month-year, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement.
+This Link / Breadcrumbs core slice adds:
+
+- `vue-aria`: `useLink` (root and `vue-aria/useLink`) with types `LinkProps` / `AriaLinkProps` / `AriaLinkOptions` / `LinkAria`; `useBreadcrumbs` and `useBreadcrumbItem` from the package root and from `vue-aria/useBreadcrumbs` (no separate `vue-aria/useBreadcrumbItem` subpath), with types `AriaBreadcrumbsProps` / `BreadcrumbsAria` / `BreadcrumbItemProps` / `AriaBreadcrumbItemProps` / `BreadcrumbItemAria`. Official breadcrumbs i18n (`packages/vue-aria/intl/breadcrumbs/*.json`, 34 locales) is copied byte-identically from the pin for the default `aria-label`. Reuses existing `usePress`, internal `useFocusable`, `useHover`, `filterDOMProps`, and `useLocalizedStringFormatter`. Native `<a href>` click navigation only (official default `RouterContext.isNative === true`).
+- `vue-aria-components`: `Link` / `LinkContext` and `LinkProps` / `LinkRenderProps` from the package root and `vue-aria-components/Link`. `Breadcrumbs` / `BreadcrumbsContext` / `Breadcrumb` and corresponding Props / RenderProps from the package root and `vue-aria-components/Breadcrumbs`. The Breadcrumbs subpath also re-exports `Link` / `LinkProps` / `LinkRenderProps`; the Link subpath does not re-export Breadcrumbs. Contexts use `Symbol.for('vue-aria-components.LinkContext' | 'BreadcrumbsContext')`. Breadcrumbs composes the existing `Collection` and collects `Breadcrumb` children by component name (last item is current). Does not re-export `Collection` / `Button` / `Label` / `Text` / `DEFAULT_SLOT` from these subpaths.
+
+Scope: Link + Breadcrumbs core (native href, collection breadcrumbs, current page, onAction) — not full RAC Link / client-router parity. Link with `href` and not disabled renders `<a>`; otherwise a `<span role="link">`. Disabled Link and the Link inside the current Breadcrumb are not navigable. Breadcrumbs apply `useBreadcrumbs` `navProps` (default or custom `aria-label`) onto the official `<ol>`; last item is `data-current` / `aria-current="page"` and provides `LinkContext` to that item's children; `onAction` fires with that item's key only when a non-current item is pressed. Component events are lowercase (`press` / `hover` / `action`, matching existing Button / Tag). `className` follows `computedClassName ?? defaultClassName` with defaults `react-aria-Link` / `react-aria-Breadcrumbs` / `react-aria-Breadcrumb`. Boolean data attributes render `"true"` or are omitted; `data-rac` is not rendered. Focus-visible / focused data attributes reuse the existing public `useFocusVisible` (no new public `useFocusRing`).
+
+This Link / Breadcrumbs slice is not complete RAC parity. Intentional omissions (not faked):
+
+- `RouterProvider` / client `navigate` / `useHref` and full official router integration. Existing collection-item `href` / `data-href` native navigation stays unchanged
+- `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Official `dom.*` / `render` host replacement, `data-rac`, and missing-accessible-name dev warnings (same as Slider / GridList / TagGroup / Color)
+- Do not newly publicize `useFocusRing`, `useFocusable`, `useEvent`, `openSyntheticLink`, `filterDOMProps`, `useMove`, or `RouterProvider`
+- Do not rewrite Button's public API, and do not rewrite Button as a link in this slice
+
+Deferred (do not start in this PR): Autocomplete, Form / FieldError backfill, calendar heading / month-year pickers, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger.
 
 Versions are `0.0.1`. Packages are not published to npm yet.
 

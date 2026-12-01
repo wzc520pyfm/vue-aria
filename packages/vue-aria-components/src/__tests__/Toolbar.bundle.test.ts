@@ -36,7 +36,7 @@ const root = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/i
 const sub = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Toolbar.js').href
 const {createApp, h, nextTick, provide} = await import('vue')
 const rootMod = await import(root)
-const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext, GridListContext, GridListHeaderContext, ListStateContext, TagGroupContext, TagListContext, LabelContext} = rootMod
+const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext, GridListContext, GridListHeaderContext, ListStateContext, TagGroupContext, TagListContext, LabelContext, LinkContext, BreadcrumbsContext} = rootMod
 const {Toolbar, ToolbarContext} = await import(sub)
 const buttonEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButton.js').href
 const groupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButtonGroup.js').href
@@ -53,6 +53,10 @@ const groupRacEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-componen
 const sliderEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Slider.js').href
 const colorFieldEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ColorField.js').href
 const colorSliderEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ColorSlider.js').href
+const linkEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Link.js').href
+const breadcrumbsEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Breadcrumbs.js').href
+const useLinkEntry = pathToFileURL(process.cwd() + '/packages/vue-aria/dist/useLink.js').href
+const useBreadcrumbsEntry = pathToFileURL(process.cwd() + '/packages/vue-aria/dist/useBreadcrumbs.js').href
 const buttonMod = await import(buttonEntry)
 const groupMod = await import(groupEntry)
 const tabsMod = await import(tabsEntry)
@@ -68,6 +72,10 @@ const groupRacMod = await import(groupRacEntry)
 const sliderMod = await import(sliderEntry)
 const colorFieldMod = await import(colorFieldEntry)
 const colorSliderMod = await import(colorSliderEntry)
+const linkMod = await import(linkEntry)
+const breadcrumbsMod = await import(breadcrumbsEntry)
+const useLinkMod = await import(useLinkEntry)
+const useBreadcrumbsMod = await import(useBreadcrumbsEntry)
 let message = ''
 const host = document.createElement('div')
 document.body.appendChild(host)
@@ -253,6 +261,53 @@ const colorFieldOmitsInput = colorFieldMod.Input === undefined
 const colorFieldOmitsFieldError = colorFieldMod.FieldError === undefined
 const colorSliderOmitsTrack = colorSliderMod.SliderTrack === undefined
 const colorSliderOmitsOutput = colorSliderMod.SliderOutput === undefined
+const linkHost = document.createElement('div')
+document.body.appendChild(linkHost)
+createApp({
+  setup() {
+    return () => h(linkMod.Link, {href: '/bundle'}, () => 'Bundle link')
+  },
+}).mount(linkHost)
+await nextTick()
+const linkEl = linkHost.querySelector('a')
+const crumbsHost = document.createElement('div')
+document.body.appendChild(crumbsHost)
+createApp({
+  setup() {
+    return () => h(breadcrumbsMod.Breadcrumbs, {}, () => [
+      h(breadcrumbsMod.Breadcrumb, {id: 'a'}, () => h(breadcrumbsMod.Link, {href: '/'}, () => 'A')),
+      h(breadcrumbsMod.Breadcrumb, {id: 'b'}, () => h(breadcrumbsMod.Link, {}, () => 'B')),
+    ])
+  },
+}).mount(crumbsHost)
+await nextTick()
+const crumbsOl = crumbsHost.querySelector('ol')
+const crumbsCrossHost = document.createElement('div')
+document.body.appendChild(crumbsCrossHost)
+createApp({
+  setup() {
+    provide(BreadcrumbsContext, {'aria-label': 'From root crumbs ctx', className: 'from-root-crumbs'})
+    return () => h(breadcrumbsMod.Breadcrumbs, {}, () => [
+      h(breadcrumbsMod.Breadcrumb, {id: 'x'}, () => h(linkMod.Link, {}, () => 'X')),
+    ])
+  },
+}).mount(crumbsCrossHost)
+await nextTick()
+const crumbsCross = crumbsCrossHost.querySelector('ol')
+const linkCtxSame = LinkContext === linkMod.LinkContext
+const linkCtxFor = linkMod.LinkContext === Symbol.for('vue-aria-components.LinkContext')
+const breadcrumbsCtxSame = BreadcrumbsContext === breadcrumbsMod.BreadcrumbsContext
+const breadcrumbsCtxFor = breadcrumbsMod.BreadcrumbsContext === Symbol.for('vue-aria-components.BreadcrumbsContext')
+// tsup splitting:false inlines per entry, so component function identity is not
+ // shared across Link.js vs Breadcrumbs.js — only Symbol.for context identity is.
+const breadcrumbsReexportsLink = typeof breadcrumbsMod.Link === 'object' || typeof breadcrumbsMod.Link === 'function'
+const linkOmitsBreadcrumbs = linkMod.Breadcrumbs === undefined
+const linkOmitsCollection = linkMod.Collection === undefined
+const breadcrumbsOmitsCollection = breadcrumbsMod.Collection === undefined
+const breadcrumbsOmitsDefaultSlot = breadcrumbsMod.DEFAULT_SLOT === undefined
+const breadcrumbsOmitsButton = breadcrumbsMod.Button === undefined
+const breadcrumbsOmitsLabel = breadcrumbsMod.Label === undefined
+const breadcrumbsOmitsText = breadcrumbsMod.Text === undefined
 console.log(JSON.stringify({
   ariaLabel: el && el.getAttribute('aria-label'),
   orientation: el && el.getAttribute('aria-orientation'),
@@ -335,6 +390,30 @@ console.log(JSON.stringify({
   colorSliderOmitsOutput,
   rootExportsColorField: rootMod.ColorField != null,
   rootExportsColorSlider: rootMod.ColorSlider != null,
+  linkHref: linkEl && linkEl.getAttribute('href'),
+  linkClass: linkEl && linkEl.className,
+  linkCtxSame,
+  linkCtxFor,
+  crumbsRole: crumbsOl && crumbsOl.getAttribute('role'),
+  crumbsLabel: crumbsOl && crumbsOl.getAttribute('aria-label'),
+  crumbsClass: crumbsOl && crumbsOl.className,
+  crumbsCurrent: !!(crumbsOl && crumbsOl.querySelector('[data-current="true"]')),
+  breadcrumbsCtxSame,
+  breadcrumbsCtxFor,
+  breadcrumbsReexportsLink,
+  linkOmitsBreadcrumbs,
+  linkOmitsCollection,
+  breadcrumbsOmitsCollection,
+  breadcrumbsOmitsDefaultSlot,
+  breadcrumbsOmitsButton,
+  breadcrumbsOmitsLabel,
+  breadcrumbsOmitsText,
+  crumbsCrossLabel: crumbsCross && crumbsCross.getAttribute('aria-label'),
+  rootExportsLink: rootMod.Link != null,
+  rootExportsBreadcrumbs: rootMod.Breadcrumbs != null,
+  useLinkHook: typeof useLinkMod.useLink === 'function',
+  useBreadcrumbsHook: typeof useBreadcrumbsMod.useBreadcrumbs === 'function',
+  useBreadcrumbItemHook: typeof useBreadcrumbsMod.useBreadcrumbItem === 'function',
 }))
 `
 
@@ -431,6 +510,30 @@ describe('built vue-aria-components entries', () => {
       colorSliderOmitsOutput: boolean
       rootExportsColorField: boolean
       rootExportsColorSlider: boolean
+      linkHref: string | null
+      linkClass: string | null
+      linkCtxSame: boolean
+      linkCtxFor: boolean
+      crumbsRole: string | null
+      crumbsLabel: string | null
+      crumbsClass: string | null
+      crumbsCurrent: boolean
+      breadcrumbsCtxSame: boolean
+      breadcrumbsCtxFor: boolean
+      breadcrumbsReexportsLink: boolean
+      linkOmitsBreadcrumbs: boolean
+      linkOmitsCollection: boolean
+      breadcrumbsOmitsCollection: boolean
+      breadcrumbsOmitsDefaultSlot: boolean
+      breadcrumbsOmitsButton: boolean
+      breadcrumbsOmitsLabel: boolean
+      breadcrumbsOmitsText: boolean
+      crumbsCrossLabel: string | null
+      rootExportsLink: boolean
+      rootExportsBreadcrumbs: boolean
+      useLinkHook: boolean
+      useBreadcrumbsHook: boolean
+      useBreadcrumbItemHook: boolean
     }
     expect(result.error).toBe('')
     expect(result.ariaLabel).toBe('From default')
@@ -513,5 +616,28 @@ describe('built vue-aria-components entries', () => {
     expect(result.colorSliderOmitsOutput).toBe(true)
     expect(result.rootExportsColorField).toBe(true)
     expect(result.rootExportsColorSlider).toBe(true)
+    expect(result.linkHref).toBe('/bundle')
+    expect(result.linkClass).toContain('react-aria-Link')
+    expect(result.linkCtxSame).toBe(true)
+    expect(result.linkCtxFor).toBe(true)
+    expect(result.crumbsLabel).toBe('Breadcrumbs')
+    expect(result.crumbsClass).toContain('react-aria-Breadcrumbs')
+    expect(result.crumbsCurrent).toBe(true)
+    expect(result.breadcrumbsCtxSame).toBe(true)
+    expect(result.breadcrumbsCtxFor).toBe(true)
+    expect(result.breadcrumbsReexportsLink).toBe(true)
+    expect(result.linkOmitsBreadcrumbs).toBe(true)
+    expect(result.linkOmitsCollection).toBe(true)
+    expect(result.breadcrumbsOmitsCollection).toBe(true)
+    expect(result.breadcrumbsOmitsDefaultSlot).toBe(true)
+    expect(result.breadcrumbsOmitsButton).toBe(true)
+    expect(result.breadcrumbsOmitsLabel).toBe(true)
+    expect(result.breadcrumbsOmitsText).toBe(true)
+    expect(result.crumbsCrossLabel).toBe('From root crumbs ctx')
+    expect(result.rootExportsLink).toBe(true)
+    expect(result.rootExportsBreadcrumbs).toBe(true)
+    expect(result.useLinkHook).toBe(true)
+    expect(result.useBreadcrumbsHook).toBe(true)
+    expect(result.useBreadcrumbItemHook).toBe(true)
   }, 180000)
 })

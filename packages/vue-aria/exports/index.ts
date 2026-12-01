@@ -17,7 +17,9 @@
  * `useGridListSection`, `useGridListSelectionCheckbox`),
  * and the TagGroup hooks (`useTagGroup`, `useTag`),
  * and the Color family hooks (`useColorField`, `useColorChannelField`,
- * `useColorSlider`, `useColorArea`, `useColorWheel`, `useColorSwatch`)
+ * `useColorSlider`, `useColorArea`, `useColorWheel`, `useColorSwatch`),
+ * and the Link / Breadcrumbs hooks (`useLink`, `useBreadcrumbs`,
+ * `useBreadcrumbItem`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -306,3 +308,15 @@ export type {
 
 export {useColorSwatch} from './useColorSwatch'
 export type {AriaColorSwatchProps, ColorSwatchAria} from './useColorSwatch'
+
+export {useLink} from './useLink'
+export type {LinkProps, AriaLinkProps, AriaLinkOptions, LinkAria} from './useLink'
+
+export {useBreadcrumbs, useBreadcrumbItem} from './useBreadcrumbs'
+export type {
+  AriaBreadcrumbsProps,
+  BreadcrumbsAria,
+  BreadcrumbItemProps,
+  AriaBreadcrumbItemProps,
+  BreadcrumbItemAria,
+} from './useBreadcrumbs'

@@ -75,6 +75,7 @@ const ARIA_CAMEL: Record<string, string> = {
   'aria-details': 'ariaDetails',
   'aria-errormessage': 'ariaErrormessage',
   'aria-controls': 'ariaControls',
+  'aria-current': 'ariaCurrent',
 }
 
 export function readAriaProp(
