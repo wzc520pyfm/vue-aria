@@ -21,7 +21,8 @@
  * and the Link / Breadcrumbs hooks (`useLink`, `useBreadcrumbs`,
  * `useBreadcrumbItem`),
  * and the i18n formatter hooks (`useCollator`, `useListFormatter`),
- * and the landmark navigation hook (`useLandmark`)
+ * and the landmark navigation hook (`useLandmark`),
+ * and the clipboard hook (`useClipboard`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -356,3 +357,14 @@ export type {
   LandmarkController,
   LandmarkControllerOptions,
 } from './useLandmark'
+
+export {useClipboard} from './useClipboard'
+export type {
+  ClipboardProps,
+  ClipboardResult,
+  DirectoryDropItem,
+  DragItem,
+  DropItem,
+  FileDropItem,
+  TextDropItem,
+} from './useClipboard'

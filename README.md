@@ -328,6 +328,22 @@ This `useLandmark` slice is not complete RAC or full react-aria interaction pari
 - Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `useLongPress`, `useContextMenu`, `RouterProvider`, `Form`, `FieldError`
 - Still deferred after this slice: Autocomplete, Form / FieldError, Table, Tree, TokenField, Toast, Sheet, RouterProvider, FileTrigger, PreviewTrigger, DropZone, NavigationTree (officially hard-depends on Tree / `useTreeState`), `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first), `useLongPress` / `useContextMenu` (constrained by frozen `press.ts`: official `PressEvent` lacks `x` / `y`, and synthesized `pointercancel` default `pointerId` is incompatible with Vue `usePress` validation)
 
+This `useClipboard` core slice adds:
+
+- `vue-aria`: `useClipboard` from the package root and from the official subpath `vue-aria/useClipboard`, with official barrel types `ClipboardProps`, `ClipboardResult`, `DirectoryDropItem`, `DragItem`, `DropItem`, `FileDropItem`, and `TextDropItem`. Official barrels export only this hook and those types — `DIRECTORY_DRAG_TYPE`, `isTextDropItem` / `isFileDropItem` / `isDirectoryDropItem`, `useDrag`, `useDrop`, `DragPreview`, and `ListDropTargetDelegate` are not publicized.
+- Not added to `vue-stately` or `vue-aria-components` (official `react-stately` and RAC roots also do not export them).
+- No new RAC visual component and no DropZone / DragManager. No rewrite of already-landed field / collection / i18n formatter / `useLandmark` code. After a fresh comparison there is no remaining official core of equal leverage; this is the best remaining landable official public hook if serial core work continues.
+
+Scope: official `useClipboard` core — document-level `beforecopy` / `copy` / `beforecut` / `cut` / `beforepaste` / `paste` when focused; `getItems({action})` writes via an isolated data-transfer helper; `onPaste` receives `DropItem[]`. Not a RAC visual component, not DropZone, and not a rewrite of already-landed field / collection / i18n formatter / `useLandmark` code.
+
+This `useClipboard` slice is not complete RAC or full react-aria interaction parity, and not full DnD / DropZone. Intentional omissions (not faked):
+
+- This slice is official `useClipboard` core, not a RAC visual component, not DropZone, and not a rewrite of already-landed field / collection / i18n formatter / `useLandmark` code
+- Vue adaptations: `isDisabled` is `MaybeRefOrGetter`; listeners re-subscribe when the disabled flag changes; `getItems` / `onCopy` / `onCut` / `onPaste` are re-read at event time (official uses `useEffectEvent`; effect depends only on `isDisabled`); `clipboardProps` are live focus handlers from already-landed public `useFocus` (plain object, not `ComputedRef`, not a setup-time snapshot); only an isolated data-transfer helper is ported (`NATIVE_DRAG_TYPES` / `CUSTOM_DRAG_TYPE` / `GENERIC_TYPE` / `writeToDataTransfer` / `readFromDataTransfer` / file-directory factories), not the whole official `dnd/utils.ts`; custom MIME stays `application/vnd.react-aria.items+json` for interoperability with official React Aria; `DIRECTORY_DRAG_TYPE` and `is*DropItem` are not publicized in this slice
+- Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`, and `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `useLongPress`, `useContextMenu`, `RouterProvider`, `Form`, `FieldError`, `useDrag`, `useDrop`, DropZone
+- Still deferred after this slice: Autocomplete, Form / FieldError, Table / Tree / Virtualizer, TokenField, Toast, Sheet, RouterProvider, FileTrigger, PreviewTrigger, DropZone, NavigationTree (officially hard-depends on Tree / `useTreeState`), `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first), `useLongPress` / `useContextMenu` (constrained by frozen `press.ts`)
+
 Versions are `0.0.1`. Packages are not published to npm yet.
 
 ## Development
