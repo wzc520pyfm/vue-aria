@@ -53,6 +53,7 @@ import type {
 } from 'vue-aria'
 import type {ToolbarProps, ToolbarRenderProps} from 'vue-aria-components'
 import {useToolbar as useToolbarSubpath} from 'vue-aria/useToolbar'
+import {useClipboard as useClipboardSubpath} from 'vue-aria/useClipboard'
 import {Toolbar as ToolbarSubpath, ToolbarContext as ToolbarContextSubpath} from 'vue-aria-components/Toolbar'
 import {DEFAULT_SLOT} from 'vue-aria-components'
 import * as ToolbarEntry from 'vue-aria-components/Toolbar'
@@ -384,6 +385,8 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).toHaveProperty('useCollator')
     expect(vueAriaRoot).toHaveProperty('useListFormatter')
     expect(vueAriaRoot).toHaveProperty('useLandmark')
+    expect(vueAriaRoot).toHaveProperty('useClipboard')
+    expect(useClipboardSubpath).toBe(vueAriaRoot.useClipboard)
     expect(vueAriaRoot).not.toHaveProperty('CollatorOptions')
     expect(vueAriaRoot).not.toHaveProperty('ListFormatterOptions')
     expect(vueAriaRoot).not.toHaveProperty('UNSTABLE_createLandmarkController')
@@ -393,15 +396,23 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).not.toHaveProperty('useFocusable')
     expect(vueAriaRoot).not.toHaveProperty('useFocusRing')
     expect(vueAriaRoot).not.toHaveProperty('RouterProvider')
+    expect(vueAriaRoot).not.toHaveProperty('DIRECTORY_DRAG_TYPE')
+    expect(vueAriaRoot).not.toHaveProperty('isTextDropItem')
+    expect(vueAriaRoot).not.toHaveProperty('isFileDropItem')
+    expect(vueAriaRoot).not.toHaveProperty('isDirectoryDropItem')
+    expect(vueAriaRoot).not.toHaveProperty('useDrag')
+    expect(vueAriaRoot).not.toHaveProperty('useDrop')
     expect(vueStatelyRoot).toHaveProperty('useTabListState')
     expect(vueStatelyRoot).toHaveProperty('useSingleSelectListState')
     expect(vueStatelyRoot).not.toHaveProperty('useCollator')
     expect(vueStatelyRoot).not.toHaveProperty('useListFormatter')
     expect(vueStatelyRoot).not.toHaveProperty('useLandmark')
+    expect(vueStatelyRoot).not.toHaveProperty('useClipboard')
     expect(vueStatelyRoot).not.toHaveProperty('UNSTABLE_useFilteredListState')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useCollator')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useListFormatter')
     expect(vueAriaComponentsRoot).not.toHaveProperty('useLandmark')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('useClipboard')
     expect(vueAriaComponentsRoot).not.toHaveProperty('UNSTABLE_createLandmarkController')
 
     const vueStatelyAbsent = ['useToggle', 'useFormValidationState', 'useEvent']
