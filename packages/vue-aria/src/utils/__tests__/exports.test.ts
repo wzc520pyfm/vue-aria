@@ -352,10 +352,12 @@ describe('vue-aria main entry', () => {
       'useLink',
       'useGridSelectionAnnouncement',
       'useHighlightSelectionDescription',
+      'useDescription',
       'RouterProvider',
       'Link',
       'Breadcrumbs',
       'useMove',
+      'hookData',
       'DEFAULT_SLOT',
       'Provider',
       'useContextProps',
@@ -373,8 +375,12 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).toHaveProperty('useGridListItem')
     expect(vueAriaRoot).toHaveProperty('useGridListSection')
     expect(vueAriaRoot).toHaveProperty('useGridListSelectionCheckbox')
+    expect(vueAriaRoot).toHaveProperty('useTagGroup')
+    expect(vueAriaRoot).toHaveProperty('useTag')
+    expect(vueAriaRoot).not.toHaveProperty('hookData')
     expect(vueStatelyRoot).toHaveProperty('useTabListState')
     expect(vueStatelyRoot).toHaveProperty('useSingleSelectListState')
+    expect(vueStatelyRoot).not.toHaveProperty('UNSTABLE_useFilteredListState')
 
     const vueStatelyAbsent = ['useToggle', 'useFormValidationState', 'useEvent']
     for (const name of vueStatelyAbsent) {
@@ -442,6 +448,13 @@ describe('vue-aria main entry', () => {
     expect(vueAriaComponentsRoot).toHaveProperty('GridListLoadMoreItem')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListContext')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListHeaderContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('TagGroup')
+    expect(vueAriaComponentsRoot).toHaveProperty('TagList')
+    expect(vueAriaComponentsRoot).toHaveProperty('Tag')
+    expect(vueAriaComponentsRoot).toHaveProperty('TagGroupContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('TagListContext')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('TagSection')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('RouterProvider')
   })
 })
 

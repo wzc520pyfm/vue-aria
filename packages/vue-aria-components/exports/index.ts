@@ -20,7 +20,8 @@
  * contexts. The Tabs slice adds `Tabs` / `TabList` / `Tab` / `TabPanel` /
  * `TabPanels` and their contexts. The GridList slice adds `GridList` /
  * `GridListItem` / `GridListSection` / `GridListHeader` /
- * `GridListLoadMoreItem` and their contexts. `SelectionIndicator` is not
+ * `GridListLoadMoreItem` and their contexts. The TagGroup slice adds
+ * `TagGroup` / `TagList` / `Tag` and their contexts. `SelectionIndicator` is not
  * exported. Sheet, Form, and FieldError remain deferred.
  */
 export {Button} from './Button'
@@ -273,3 +274,18 @@ export type {
   GridListLoadMoreItemProps,
 } from './GridList'
 export type {ListState} from 'vue-stately/useListState'
+
+export {
+  TagGroup,
+  TagList,
+  Tag,
+  TagGroupContext,
+  TagListContext,
+} from './TagGroup'
+export type {
+  TagGroupProps,
+  TagListProps,
+  TagListRenderProps,
+  TagProps,
+  TagRenderProps,
+} from './TagGroup'

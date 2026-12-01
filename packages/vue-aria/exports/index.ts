@@ -13,8 +13,9 @@
  * and the ToggleButton hooks (`useToggleButton`, `useToggleButtonGroup`,
  * `useToggleButtonGroupItem`),
  * and the Tabs hooks (`useTabList`, `useTab`, `useTabPanel`),
- * and the GridList hooks (`useGridList`, `useGridListItem`,
- * `useGridListSection`, `useGridListSelectionCheckbox`)
+ * the GridList hooks (`useGridList`, `useGridListItem`,
+ * `useGridListSection`, `useGridListSelectionCheckbox`),
+ * and the TagGroup hooks (`useTagGroup`, `useTag`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -262,3 +263,12 @@ export type {
   AriaGridSelectionCheckboxProps,
   GridSelectionCheckboxAria,
 } from './useGridList'
+
+export {useTagGroup, useTag} from './useTagGroup'
+export type {
+  TagGroupAria,
+  AriaTagGroupProps,
+  AriaTagGroupOptions,
+  AriaTagProps,
+  TagAria,
+} from './useTagGroup'

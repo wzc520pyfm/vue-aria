@@ -195,7 +195,25 @@ This GridList slice is not complete RAC parity. Intentional omissions (not faked
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
 - Newly publicizing `useEvent`, `useSelectableList`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, `useHasTabbableChild`, or `RouterProvider` (not done)
 
-Form, `FieldError`, calendar month/year pickers and heading, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, TagGroup, Color, Table, Tree, Toast, and Virtualizer remain deferred.
+Form, `FieldError`, calendar month/year pickers and heading, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, Color, Table, Tree, Toast, Virtualizer, TokenField, and DnD remain deferred.
+
+This TagGroup selection, keyboard-navigation, labeling, and remove/close core slice adds:
+
+- `vue-aria`: `useTagGroup` and `useTag` from the package root and from `vue-aria/useTagGroup` (no separate `vue-aria/useTag` subpath), with types `TagGroupAria`, `AriaTagGroupProps`, `AriaTagGroupOptions`, `AriaTagProps`, and `TagAria`. Reuses `useListState` / `ListState` / `SelectionManager` and hard-depends on the existing `useGridList` / `useGridListItem`. Private `hookData` stays private. Tag i18n strings live under `packages/vue-aria/intl/tag/` with an internal `tagStrings.ts`.
+- `vue-aria-components`: `TagGroup`, `TagList`, `Tag`, `TagGroupContext`, and `TagListContext` from the package root and from `vue-aria-components/TagGroup`, plus the related Props / RenderProps types and `Key` / `Selection` / `SelectionMode`. Contexts use `Symbol.for('vue-aria-components.TagGroupContext' | 'TagListContext')`. Reuses the existing `ListStateContext` identity (`Symbol.for('vue-aria-components.ListStateContext')`). Private identity wiring: `LabelContext` / `TextContext` / `ButtonContext` use `Symbol.for('vue-aria-components.…')` so TagGroup / Label / Text / Button entry bundles share one identity (public APIs unchanged).
+
+Scope: TagGroup selection, keyboard navigation, labeling, and remove/close — not full RAC TagGroup parity. Defaults follow the pin (`selectionBehavior: 'toggle'`, horizontal keyboard delegate, `shouldFocusWrap`, `linkBehavior: 'override'`, `keyboardNavigationBehavior: 'tab'`). Component events are lowercase (`remove`, `selectionchange`, `action`, plus press / hover / focus families). `className` follows `computedClassName ?? defaultClassName` with defaults `react-aria-TagGroup` / `react-aria-TagList` / `react-aria-Tag`. Boolean data attributes render `"true"` or are omitted; `data-rac` is not rendered. No `TagSection`. No new public vue-stately hook.
+
+This TagGroup slice is not complete RAC parity. Intentional omissions (not faked):
+
+- `SelectionIndicator` / `SelectionIndicatorProps` (official TagGroup subpath exports these; omitted on purpose — no stand-in). This subpath also does not re-export `Collection` / `Button` / `Label` / `Text` / `DEFAULT_SLOT` (those keep their own subpaths)
+- `SharedElement` / `SharedElementTransition`
+- Official router integration (`RouterProvider` / client `navigate` / full Link); Tag `href` / `data-href` and native navigation are available
+- Autocomplete composition (`SelectableCollectionContext` / `UNSTABLE_useFilteredListState` / `FieldInputContext`) — this TagGroup does not implement filtered list state
+- Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning (same as GridList / Tabs)
+- No `TagSection`; no newly public `hookData`, `useEvent`, selectable helpers, `useFocusRing`, `useLink`, `useHasTabbableChild`, announcement helpers, or `RouterProvider`
+
+Later slices still deferred (do not start in this PR): Autocomplete, Color, Table, Tree, Toast, DnD, Virtualizer, TokenField, Form / FieldError, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement.
 
 Versions are `0.0.1`. Packages are not published to npm yet.
 
