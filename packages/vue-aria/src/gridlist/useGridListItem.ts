@@ -15,6 +15,7 @@ import {focusSafely} from '../utils/focusSafely'
 import {useId, useSlotId} from '../utils/useId'
 import {useLocale} from '../i18n/I18nProvider'
 import {getRowId, listMap} from './utils'
+import {openSyntheticLink} from '../utils/openSyntheticLink'
 
 export interface AriaGridListItemOptions {
   /** An object representing the list item. May be a live getter. */
@@ -87,21 +88,41 @@ export function useGridListItem<T>(
     () => !!toValue(props.isDisabled) || manager.isDisabled(key.value),
   )
   const isSelected = computed(() => manager.isSelected(key.value))
-  const allowsSelection = computed(
-    () => manager.selectionMode !== 'none' && manager.canSelectItem(key.value),
-  )
   const hasLink = computed(() => manager.isLink(key.value))
-  const hasAction = computed(() => {
+  const linkBehavior = computed(() => (data()?.linkBehavior ?? 'action') as string)
+  const hasLinkAction = computed(
+    () => hasLink.value && linkBehavior.value !== 'selection',
+  )
+  const allowsActions = computed(() => {
     const listData = data()
-    const linkBehavior = listData?.linkBehavior ?? 'action'
-    if (hasLink.value) {
-      if (linkBehavior === 'override') return true
-      if (linkBehavior === 'selection') return false
-      // 'action'
-      return !!(listData?.onAction || props.onAction || node.value.props?.onAction)
-    }
-    return !!(listData?.onAction || props.onAction || node.value.props?.onAction)
+    return (
+      !isDisabled.value &&
+      !!(listData?.onAction || props.onAction || node.value.props?.onAction || hasLinkAction.value)
+    )
   })
+  // linkBehavior override: links are not selectable (official useSelectableItem).
+  const allowsSelection = computed(() => {
+    if (isDisabled.value) return false
+    if (hasLink.value && linkBehavior.value === 'override') return false
+    return manager.selectionMode !== 'none' && manager.canSelectItem(key.value)
+  })
+  // Primary vs secondary action (official useSelectableItem).
+  // When selectionBehavior is 'toggle', single-press may both select and act
+  // (Vue GridList/TagGroup always wire a list-level onAction wrapper; matching
+  // the prior dual-path keeps selection working when the collection is empty).
+  const hasPrimaryAction = computed(() => {
+    if (!allowsActions.value) return false
+    if (manager.selectionBehavior === 'replace') return !allowsSelection.value
+    return !allowsSelection.value
+  })
+  const hasSecondaryAction = computed(
+    () =>
+      allowsActions.value &&
+      allowsSelection.value &&
+      manager.selectionBehavior === 'replace',
+  )
+  const hasAction = computed(() => hasPrimaryAction.value || hasSecondaryAction.value || allowsActions.value)
+  const hadPrimaryActionOnPressStart = vueRef(false)
 
   const focusVisibleState = useFocusVisible()
   const isFocused = computed(() => manager.isFocused && manager.focusedKey === key.value)
@@ -147,13 +168,17 @@ export function useGridListItem<T>(
     props.onAction?.()
     node.value.props?.onAction?.()
     listData?.onAction?.(key.value)
+    // Official useSelectableItem.performAction also opens links. Tag uses
+    // data-href (non-anchor); open synthetically. Native <a> (GridList) is left
+    // to the browser.
+    const linkBehavior = listData?.linkBehavior ?? 'action'
+    if (hasLink.value && linkBehavior !== 'selection' && ref.value?.hasAttribute('data-href')) {
+      openSyntheticLink(ref.value, {})
+    }
   }
 
   const onSelect = (e?: any) => {
     if (!allowsSelection.value || isDisabled.value) return
-    const listData = data()
-    // linkBehavior override: links are not selectable
-    if (hasLink.value && (listData?.linkBehavior ?? 'action') === 'override') return
     manager.select(key.value, e)
   }
 
@@ -168,12 +193,28 @@ export function useGridListItem<T>(
     )
   }
 
+  const isActionKey = (key?: string) => key === 'Enter'
+  const isSelectionKey = (key?: string) => key === ' '
+
   const {pressProps, isPressed} = usePress({
     isDisabled,
     onPressStart: (e) => {
       if (isFromSelectionCheckbox(e as any)) return
+      hadPrimaryActionOnPressStart.value = hasPrimaryAction.value
       if (e.pointerType === 'keyboard') {
-        if (allowsSelection.value) onSelect(e)
+        // Space selects; Enter performs action on key up (onPress).
+        if (allowsSelection.value && (!allowsActions.value || isSelectionKey((e as any).key))) {
+          onSelect(e)
+        }
+      } else if (e.pointerType === 'mouse' && !shouldSelectOnPressUp.value) {
+        if (manager.selectionBehavior === 'replace') {
+          // Replace: select on mouse down unless a primary action will occur on mouse up.
+          if (allowsSelection.value && !hasPrimaryAction.value) onSelect(e)
+        } else {
+          // Toggle: select on mouse down (action fires on press if present).
+          if (allowsSelection.value) onSelect(e)
+        }
+        manager.setFocusedKey(key.value)
       } else if (e.pointerType !== 'virtual') {
         manager.setFocusedKey(key.value)
       }
@@ -182,26 +223,42 @@ export function useGridListItem<T>(
       if (isFromSelectionCheckbox(e as any)) return
       if (e.pointerType === 'touch' || e.pointerType === 'pen' || e.pointerType === 'virtual') {
         if (allowsSelection.value) onSelect(e)
-        if (hasAction.value) triggerAction()
+        if (allowsActions.value) triggerAction()
         return
       }
       if (e.pointerType === 'keyboard') {
-        if (hasAction.value) triggerAction()
+        if (allowsActions.value && isActionKey((e as any).key)) triggerAction()
         return
       }
       if (e.pointerType === 'mouse' && !shouldSelectOnPressUp.value) {
-        if (allowsSelection.value) onSelect(e)
-        if (hasAction.value) triggerAction()
+        if (manager.selectionBehavior === 'replace') {
+          if (hadPrimaryActionOnPressStart.value) triggerAction()
+        } else if (allowsActions.value) {
+          triggerAction()
+        }
       }
     },
     onPressUp: (e) => {
       if (isFromSelectionCheckbox(e as any)) return
       if (e.pointerType === 'mouse' && shouldSelectOnPressUp.value) {
-        if (allowsSelection.value) onSelect(e)
-        if (hasAction.value) triggerAction()
+        if (manager.selectionBehavior === 'replace' && hasPrimaryAction.value) {
+          triggerAction()
+        } else {
+          if (allowsSelection.value) onSelect(e)
+          if (manager.selectionBehavior !== 'replace' && allowsActions.value) triggerAction()
+        }
       }
     },
   })
+
+  // Double click with selectionBehavior = 'replace' performs the secondary action.
+  const onDoubleClick = (e: MouseEvent) => {
+    if (hasSecondaryAction.value) {
+      e.stopPropagation()
+      e.preventDefault()
+      triggerAction()
+    }
+  }
 
   const {hoverProps, isHovered} = useHover({
     isDisabled: () => isDisabled.value || (!allowsSelection.value && !hasAction.value),
@@ -352,6 +409,8 @@ export function useGridListItem<T>(
   for (const src of [pressProps, hoverProps]) {
     for (const k of Object.keys(src)) rowProps[k] = (src as any)[k]
   }
+  rowProps.onDblclick = onDoubleClick
+  rowProps.onDblClick = onDoubleClick
 
   const baseOnKeyDown = rowProps.onKeyDown
   rowProps.onKeyDown = (e: KeyboardEvent) => {

@@ -66,7 +66,11 @@ export interface ListBoxItemContextValue {
   descriptionProps?: {id?: string}
 }
 export const ListBoxItemContextKey: InjectionKey<ListBoxItemContextValue | null> = Symbol('ListBoxItemContext')
-export const TextContextKey: InjectionKey<{slots?: Record<string, {id?: string}>} | undefined> = Symbol('TextContext')
+// Symbol.for so root / TagGroup / Text entry bundles share one identity
+// (plain Symbol() is inlined per entry when tsup does not split shared chunks).
+export const TextContextKey: InjectionKey<{slots?: Record<string, {id?: string}>} | undefined> = Symbol.for(
+  'vue-aria-components.TextContext',
+)
 
 
 import type {RootMenuTriggerState} from 'vue-stately/useMenuTriggerState'
@@ -80,7 +84,10 @@ export const MenuItemContextKey: InjectionKey<Record<string, any> | null> = Symb
 export const SubmenuTriggerContextKey: InjectionKey<Record<string, any> | null> = Symbol('SubmenuTriggerContext')
 
 
-export const LabelContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('LabelContext')
+// Symbol.for so root / TagGroup / Label entry bundles share one identity.
+export const LabelContextKey: InjectionKey<Record<string, any> | undefined> = Symbol.for(
+  'vue-aria-components.LabelContext',
+)
 
 export const SelectContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('SelectContext')
 export const SelectStateContextKey: InjectionKey<any | null> = Symbol('SelectStateContext')
@@ -91,5 +98,8 @@ export const ComboBoxValueContextKey: InjectionKey<Record<string, any> | undefin
 export const InputContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('InputContext')
 export const TextAreaContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('TextAreaContext')
 
-export const ButtonContextKey: InjectionKey<Record<string, any> | null | undefined> = Symbol('ButtonContext')
+// Symbol.for so root / TagGroup / Button entry bundles share one identity.
+export const ButtonContextKey: InjectionKey<Record<string, any> | null | undefined> = Symbol.for(
+  'vue-aria-components.ButtonContext',
+)
 export const HeadingContextKey: InjectionKey<Record<string, any> | null | undefined> = Symbol('HeadingContext')

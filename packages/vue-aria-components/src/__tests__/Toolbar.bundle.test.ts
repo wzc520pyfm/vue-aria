@@ -36,18 +36,28 @@ const root = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/i
 const sub = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Toolbar.js').href
 const {createApp, h, nextTick, provide} = await import('vue')
 const rootMod = await import(root)
-const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext, GridListContext, GridListHeaderContext, ListStateContext} = rootMod
+const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext, GridListContext, GridListHeaderContext, ListStateContext, TagGroupContext, TagListContext, LabelContext} = rootMod
 const {Toolbar, ToolbarContext} = await import(sub)
 const buttonEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButton.js').href
 const groupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButtonGroup.js').href
 const tabsEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Tabs.js').href
 const gridListEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/GridList.js').href
 const useGridListEntry = pathToFileURL(process.cwd() + '/packages/vue-aria/dist/useGridList.js').href
+const tagGroupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/TagGroup.js').href
+const useTagGroupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria/dist/useTagGroup.js').href
+const labelEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Label.js').href
+const textEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Text.js').href
+const buttonRacEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Button.js').href
 const buttonMod = await import(buttonEntry)
 const groupMod = await import(groupEntry)
 const tabsMod = await import(tabsEntry)
 const gridListMod = await import(gridListEntry)
 const useGridListMod = await import(useGridListEntry)
+const tagGroupMod = await import(tagGroupEntry)
+const useTagGroupMod = await import(useTagGroupEntry)
+const labelMod = await import(labelEntry)
+const textMod = await import(textEntry)
+const buttonRacMod = await import(buttonRacEntry)
 let message = ''
 const host = document.createElement('div')
 document.body.appendChild(host)
@@ -181,6 +191,41 @@ createApp({
 }).mount(gridCrossHost)
 await nextTick()
 const gridCross = gridCrossHost.querySelector('[role="grid"]')
+const tagHost = document.createElement('div')
+document.body.appendChild(tagHost)
+createApp({
+  setup() {
+    return () => h(tagGroupMod.TagGroup, {}, () => [
+      h(labelMod.Label, {}, () => 'Bundle tags'),
+      h(tagGroupMod.TagList, {}, () => [
+        h(tagGroupMod.Tag, {id: 'a', textValue: 'A'}, {
+          default: (v) => ['A', v.allowsRemoving ? h(buttonRacMod.Button, {slot: 'remove'}, () => 'x') : null],
+        }),
+      ]),
+      h(textMod.Text, {slot: 'description'}, () => 'Desc'),
+    ])
+  },
+}).mount(tagHost)
+await nextTick()
+const tagGrid = tagHost.querySelector('[role="grid"]')
+const tagLabel = tagHost.querySelector('.react-aria-Label')
+const tagDesc = tagHost.querySelector('.react-aria-Text')
+const tagCrossHost = document.createElement('div')
+document.body.appendChild(tagCrossHost)
+createApp({
+  setup() {
+    provide(TagGroupContext, {'aria-label': 'From root tag ctx', className: 'from-root-tag'})
+    return () => h(tagGroupMod.TagGroup, {}, () => [
+      h(tagGroupMod.TagList, {}, () => [
+        h(tagGroupMod.Tag, {id: 'x', textValue: 'X'}, () => 'X'),
+      ]),
+    ])
+  },
+}).mount(tagCrossHost)
+await nextTick()
+const tagCross = tagCrossHost.querySelector('[role="grid"]')
+// Cross-entry LabelContext: TagGroup subpath provides, Label subpath consumes.
+const labelCtxSame = LabelContext === labelMod.LabelContext
 console.log(JSON.stringify({
   ariaLabel: el && el.getAttribute('aria-label'),
   orientation: el && el.getAttribute('aria-orientation'),
@@ -222,6 +267,29 @@ console.log(JSON.stringify({
   useGridListItemHook: typeof useGridListMod.useGridListItem === 'function',
   useGridListSectionHook: typeof useGridListMod.useGridListSection === 'function',
   useGridListSelectionCheckboxHook: typeof useGridListMod.useGridListSelectionCheckbox === 'function',
+  tagRole: tagGrid && tagGrid.getAttribute('role'),
+  tagGroupFn: typeof tagGroupMod.TagGroup === 'object' || typeof tagGroupMod.TagGroup === 'function',
+  tagListFn: typeof tagGroupMod.TagList === 'object' || typeof tagGroupMod.TagList === 'function',
+  tagFn: typeof tagGroupMod.Tag === 'object' || typeof tagGroupMod.Tag === 'function',
+  tagGroupCtxSame: TagGroupContext === tagGroupMod.TagGroupContext,
+  tagListCtxSame: TagListContext === tagGroupMod.TagListContext,
+  tagGroupCtxFor: tagGroupMod.TagGroupContext === Symbol.for('vue-aria-components.TagGroupContext'),
+  tagListCtxFor: tagGroupMod.TagListContext === Symbol.for('vue-aria-components.TagListContext'),
+  tagOmitsIndicator: tagGroupMod.SelectionIndicator === undefined,
+  tagOmitsDefaultSlot: tagGroupMod.DEFAULT_SLOT === undefined,
+  tagOmitsCollection: tagGroupMod.Collection === undefined,
+  tagOmitsButton: tagGroupMod.Button === undefined,
+  tagOmitsLabel: tagGroupMod.Label === undefined,
+  tagOmitsText: tagGroupMod.Text === undefined,
+  tagCrossLabel: tagCross && tagCross.getAttribute('aria-label'),
+  rootExportsTagGroup: rootMod.TagGroup != null,
+  useTagGroupHook: typeof useTagGroupMod.useTagGroup === 'function',
+  useTagHook: typeof useTagGroupMod.useTag === 'function',
+  labelCtxSame,
+  tagLabelText: tagLabel && tagLabel.textContent,
+  tagDescribed: !!(tagGrid && tagGrid.getAttribute('aria-labelledby')),
+  tagDescText: tagDesc && tagDesc.textContent,
+  tagLabelledByMatches: !!(tagGrid && tagLabel && tagGrid.getAttribute('aria-labelledby') === tagLabel.id),
 }))
 `
 
@@ -277,6 +345,29 @@ describe('built vue-aria-components entries', () => {
       useGridListItemHook: boolean
       useGridListSectionHook: boolean
       useGridListSelectionCheckboxHook: boolean
+      tagRole: string | null
+      tagGroupFn: boolean
+      tagListFn: boolean
+      tagFn: boolean
+      tagGroupCtxSame: boolean
+      tagListCtxSame: boolean
+      tagGroupCtxFor: boolean
+      tagListCtxFor: boolean
+      tagOmitsIndicator: boolean
+      tagOmitsDefaultSlot: boolean
+      tagOmitsCollection: boolean
+      tagOmitsButton: boolean
+      tagOmitsLabel: boolean
+      tagOmitsText: boolean
+      tagCrossLabel: string | null
+      rootExportsTagGroup: boolean
+      useTagGroupHook: boolean
+      useTagHook: boolean
+      labelCtxSame: boolean
+      tagLabelText: string | null
+      tagDescribed: boolean
+      tagDescText: string | null
+      tagLabelledByMatches: boolean
     }
     expect(result.error).toBe('')
     expect(result.ariaLabel).toBe('From default')
@@ -318,5 +409,28 @@ describe('built vue-aria-components entries', () => {
     expect(result.useGridListItemHook).toBe(true)
     expect(result.useGridListSectionHook).toBe(true)
     expect(result.useGridListSelectionCheckboxHook).toBe(true)
+    expect(result.tagRole).toBe('grid')
+    expect(result.tagGroupFn).toBe(true)
+    expect(result.tagListFn).toBe(true)
+    expect(result.tagFn).toBe(true)
+    expect(result.tagGroupCtxSame).toBe(true)
+    expect(result.tagListCtxSame).toBe(true)
+    expect(result.tagGroupCtxFor).toBe(true)
+    expect(result.tagListCtxFor).toBe(true)
+    expect(result.tagOmitsIndicator).toBe(true)
+    expect(result.tagOmitsDefaultSlot).toBe(true)
+    expect(result.tagOmitsCollection).toBe(true)
+    expect(result.tagOmitsButton).toBe(true)
+    expect(result.tagOmitsLabel).toBe(true)
+    expect(result.tagOmitsText).toBe(true)
+    expect(result.tagCrossLabel).toBe('From root tag ctx')
+    expect(result.rootExportsTagGroup).toBe(true)
+    expect(result.useTagGroupHook).toBe(true)
+    expect(result.useTagHook).toBe(true)
+    expect(result.labelCtxSame).toBe(true)
+    expect(result.tagLabelText).toBe('Bundle tags')
+    expect(result.tagDescribed).toBe(true)
+    expect(result.tagDescText).toBe('Desc')
+    expect(result.tagLabelledByMatches).toBe(true)
   }, 180000)
 })
