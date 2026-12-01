@@ -312,6 +312,22 @@ This i18n formatter hooks slice is not complete RAC or full react-aria i18n / in
 - Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `RouterProvider`, `Form`, `FieldError`
 - Still deferred after this slice: Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger, PreviewTrigger, `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first)
 
+This `useLandmark` core slice adds:
+
+- `vue-aria`: `useLandmark` from the package root and from the official subpath `vue-aria/useLandmark`, with official barrel types `AriaLandmarkRole`, `AriaLandmarkProps`, `LandmarkAria`, `LandmarkController`, and `LandmarkControllerOptions`. Official barrels export only this hook and those types — there are no invented `Landmark` / `LandmarkManager` root or subpath exports. `UNSTABLE_createLandmarkController` stays source-module-internal (tests may import it from the source file the same way official tests do) and is not exported from the package root or `vue-aria/useLandmark`.
+- Not added to `vue-stately` or `vue-aria-components` (official `react-stately` and RAC roots also do not export them).
+- No new RAC visual component. No auto-registration of landmarks on already-landed Dialog / Modal / Popover / Menu.
+
+Scope: official document-level landmark manager core — F6 / Shift+F6 forward/back with wrap, Alt+F6 to `main`, restore last focused element inside a landmark, skip `aria-hidden=true` ancestors, at most one `main` (`console.error` for extras), same-role missing/identical labels (`console.warn`), tear down document listeners when all landmarks unmount, and the user-visible wrap event `react-aria-landmark-navigation` (listeners may `preventDefault()` to stop wrapping).
+
+This `useLandmark` slice is not complete RAC or full react-aria interaction parity. Intentional omissions (not faked):
+
+- This slice is official `useLandmark` core, not a RAC visual component, and not a rewrite of already-landed field / collection / i18n formatter code
+- Vue adaptations: `landmarkProps` are live getters (not `ComputedRef`, not a setup-time snapshot); the document singleton uses `Symbol.for('vue-aria.landmark-manager')` and does not occupy the official `react-aria-landmark-manager` slot; the manager-change event is namespaced (`vue-aria.landmark-manager-change`); the user-visible wrap event name remains `react-aria-landmark-navigation`; Vue subscription replaces `use-sync-external-store`; `UNSTABLE_createLandmarkController` is source-module-internal only and is not exported from the package root or official subpath. This is not a Vue provide/inject context and is not a reason to change `I18nContextKey` to `Symbol.for`
+- Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`, and `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `useLongPress`, `useContextMenu`, `RouterProvider`, `Form`, `FieldError`
+- Still deferred after this slice: Autocomplete, Form / FieldError, Table, Tree, TokenField, Toast, Sheet, RouterProvider, FileTrigger, PreviewTrigger, DropZone, NavigationTree (officially hard-depends on Tree / `useTreeState`), `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first), `useLongPress` / `useContextMenu` (constrained by frozen `press.ts`: official `PressEvent` lacks `x` / `y`, and synthesized `pointercancel` default `pointerId` is incompatible with Vue `usePress` validation)
+
 Versions are `0.0.1`. Packages are not published to npm yet.
 
 ## Development
