@@ -24,7 +24,9 @@
  * `TagGroup` / `TagList` / `Tag` and their contexts. The Color family slice adds
  * `ColorField` / `ColorSlider` / `ColorThumb` / `ColorArea` / `ColorWheel` /
  * `ColorWheelTrack` / `ColorSwatch` / `ColorSwatchPicker` /
- * `ColorSwatchPickerItem` / `ColorPicker` and their contexts.
+ * `ColorSwatchPickerItem` / `ColorPicker` and their contexts. The Link /
+ * Breadcrumbs core slice adds `Link` / `LinkContext`, `Breadcrumbs` /
+ * `BreadcrumbsContext` / `Breadcrumb`.
  * `SelectionIndicator` is not exported. Sheet, Form, and FieldError remain deferred.
  */
 export {Button} from './Button'
@@ -351,3 +353,13 @@ export type {
   ColorAxes,
   ColorChannelRange,
 } from 'vue-stately/Color'
+
+export {Link, LinkContext} from './Link'
+export type {LinkProps, LinkRenderProps} from './Link'
+
+export {Breadcrumbs, BreadcrumbsContext, Breadcrumb} from './Breadcrumbs'
+export type {
+  BreadcrumbsProps,
+  BreadcrumbProps,
+  BreadcrumbRenderProps,
+} from './Breadcrumbs'

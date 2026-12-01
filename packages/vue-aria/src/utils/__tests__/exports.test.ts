@@ -349,13 +349,14 @@ describe('vue-aria main entry', () => {
       'useSelectableCollection',
       'useSelectableItem',
       'useFocusRing',
-      'useLink',
       'useGridSelectionAnnouncement',
       'useHighlightSelectionDescription',
       'useDescription',
       'RouterProvider',
+      'openSyntheticLink',
       'Link',
       'Breadcrumbs',
+      'Breadcrumb',
       'useMove',
       'hookData',
       'DEFAULT_SLOT',
@@ -377,7 +378,13 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).toHaveProperty('useGridListSelectionCheckbox')
     expect(vueAriaRoot).toHaveProperty('useTagGroup')
     expect(vueAriaRoot).toHaveProperty('useTag')
+    expect(vueAriaRoot).toHaveProperty('useLink')
+    expect(vueAriaRoot).toHaveProperty('useBreadcrumbs')
+    expect(vueAriaRoot).toHaveProperty('useBreadcrumbItem')
     expect(vueAriaRoot).not.toHaveProperty('hookData')
+    expect(vueAriaRoot).not.toHaveProperty('useFocusable')
+    expect(vueAriaRoot).not.toHaveProperty('useFocusRing')
+    expect(vueAriaRoot).not.toHaveProperty('RouterProvider')
     expect(vueStatelyRoot).toHaveProperty('useTabListState')
     expect(vueStatelyRoot).toHaveProperty('useSingleSelectListState')
     expect(vueStatelyRoot).not.toHaveProperty('UNSTABLE_useFilteredListState')
@@ -420,10 +427,13 @@ describe('vue-aria main entry', () => {
       'TabsKeyboardDelegate',
       'SelectionIndicator',
       'SharedElementTransition',
-      'Link',
-      'Breadcrumbs',
       'useMove',
       'useToolbar',
+      'useLink',
+      'useBreadcrumbs',
+      'useBreadcrumbItem',
+      'RouterProvider',
+      'openSyntheticLink',
       'Provider',
       'useContextProps',
       'useSlottedContext',
@@ -453,6 +463,11 @@ describe('vue-aria main entry', () => {
     expect(vueAriaComponentsRoot).toHaveProperty('Tag')
     expect(vueAriaComponentsRoot).toHaveProperty('TagGroupContext')
     expect(vueAriaComponentsRoot).toHaveProperty('TagListContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('Link')
+    expect(vueAriaComponentsRoot).toHaveProperty('LinkContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('Breadcrumbs')
+    expect(vueAriaComponentsRoot).toHaveProperty('BreadcrumbsContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('Breadcrumb')
     expect(vueAriaComponentsRoot).not.toHaveProperty('TagSection')
     expect(vueAriaComponentsRoot).not.toHaveProperty('RouterProvider')
   })
