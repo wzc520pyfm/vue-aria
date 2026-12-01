@@ -18,8 +18,10 @@
  * The Toolbar slice adds `Toolbar` / `ToolbarContext`.
  * The ToggleButton slice adds `ToggleButton`, `ToggleButtonGroup`, and their
  * contexts. The Tabs slice adds `Tabs` / `TabList` / `Tab` / `TabPanel` /
- * `TabPanels` and their contexts. `SelectionIndicator` is not exported.
- * Sheet, Form, and FieldError remain deferred.
+ * `TabPanels` and their contexts. The GridList slice adds `GridList` /
+ * `GridListItem` / `GridListSection` / `GridListHeader` /
+ * `GridListLoadMoreItem` and their contexts. `SelectionIndicator` is not
+ * exported. Sheet, Form, and FieldError remain deferred.
  */
 export {Button} from './Button'
 export type {ButtonType, ButtonProps, ButtonRenderProps} from './Button'
@@ -251,3 +253,23 @@ export type {
   TabRenderProps,
 } from './Tabs'
 export type {TabListState} from 'vue-stately/useTabListState'
+
+export {
+  GridList,
+  GridListItem,
+  GridListSection,
+  GridListHeader,
+  GridListLoadMoreItem,
+  GridListContext,
+  GridListHeaderContext,
+} from './GridList'
+export type {
+  GridListProps,
+  GridListRenderProps,
+  GridListItemProps,
+  GridListItemRenderProps,
+  GridListSectionProps,
+  GridListHeaderProps,
+  GridListLoadMoreItemProps,
+} from './GridList'
+export type {ListState} from 'vue-stately/useListState'

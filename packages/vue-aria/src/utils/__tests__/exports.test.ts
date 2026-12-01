@@ -345,6 +345,14 @@ describe('vue-aria main entry', () => {
       'tabsIds',
       'generateId',
       'useHasTabbableChild',
+      'useSelectableList',
+      'useSelectableCollection',
+      'useSelectableItem',
+      'useFocusRing',
+      'useLink',
+      'useGridSelectionAnnouncement',
+      'useHighlightSelectionDescription',
+      'RouterProvider',
       'Link',
       'Breadcrumbs',
       'useMove',
@@ -361,6 +369,10 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).toHaveProperty('useTabList')
     expect(vueAriaRoot).toHaveProperty('useTab')
     expect(vueAriaRoot).toHaveProperty('useTabPanel')
+    expect(vueAriaRoot).toHaveProperty('useGridList')
+    expect(vueAriaRoot).toHaveProperty('useGridListItem')
+    expect(vueAriaRoot).toHaveProperty('useGridListSection')
+    expect(vueAriaRoot).toHaveProperty('useGridListSelectionCheckbox')
     expect(vueStatelyRoot).toHaveProperty('useTabListState')
     expect(vueStatelyRoot).toHaveProperty('useSingleSelectListState')
 
@@ -423,6 +435,13 @@ describe('vue-aria main entry', () => {
     expect(vueAriaComponentsRoot).toHaveProperty('TabPanels')
     expect(vueAriaComponentsRoot).toHaveProperty('TabsContext')
     expect(vueAriaComponentsRoot).toHaveProperty('TabListStateContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridList')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridListItem')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridListSection')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridListHeader')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridListLoadMoreItem')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridListContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('GridListHeaderContext')
   })
 })
 

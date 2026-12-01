@@ -178,6 +178,25 @@ This Tabs slice is not complete RAC parity. Intentional omissions (not faked):
 
 Form, `FieldError`, calendar month/year pickers and heading components, a public `useEvent`, the remaining i18n formatters/packs and SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. Link and Breadcrumbs remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred.
 
+This GridList selection and keyboard-navigation slice adds:
+
+- `vue-aria`: `useGridList`, `useGridListItem`, `useGridListSection`, and `useGridListSelectionCheckbox` from the package root and from `vue-aria/useGridList`, with the corresponding Aria options and return types. Private grid helpers stay internal. There are no separate `useGridListItem` / `useGridListSection` subpaths.
+- `vue-aria-components`: `GridList`, `GridListItem`, `GridListSection`, `GridListHeader`, `GridListLoadMoreItem`, `GridListContext`, and `GridListHeaderContext` from the package root and from `vue-aria-components/GridList`. The GridList subpath also re-exports `ListStateContext` (same identity as ListBox) plus the related prop/render-prop types and `Key` / `Selection` / `SelectionMode` / `ListState`. The two GridList contexts use `Symbol.for('vue-aria-components.GridListContext' | 'GridListHeaderContext')`. `DEFAULT_SLOT` stays a root-only export. Official duplicate Collection / Button / Checkbox / Text re-exports on the GridList subpath are omitted (those keep their own subpaths).
+
+Scope: GridList selection, keyboard navigation, sections, selection checkboxes, and LoadMore — not full RAC GridList parity and not TagGroup or any later slice. Defaults follow the pin (`layout="stack"`, `orientation="vertical"`, selection off until configured). Component events are lowercase (`selectionchange`, plus press / hover / focus / action / loadmore). `className` follows `computedClassName ?? defaultClassName` with defaults `react-aria-GridList` / `react-aria-GridListItem` / `react-aria-GridListSection` / `react-aria-GridListHeader` / `react-aria-GridListLoadMoreItem`. Boolean data attributes render `"true"` or are omitted; `data-rac` is not rendered. Selection checkboxes connect through the existing `Checkbox` API via `slot="selection"` and `CheckboxContext` / `CheckboxFieldContext` (no public Checkbox API change). `GridListLoadMoreItem` uses an `IntersectionObserver` sentinel.
+
+This GridList slice is not complete RAC parity. Intentional omissions (not faked):
+
+- `SelectionIndicator` / `SelectionIndicatorProps` (official `vue-aria-components/GridList` subpath exports these; omitted on purpose — no non-animated stand-in)
+- `SharedElement` / `SharedElementTransition`
+- Official router integration (`RouterProvider` / client `navigate` and full Link); native `<a href>` on items is available
+- DnD: `dragAndDropHooks`, `DropIndicator`, `useDragAndDrop`, and DnD types on the official subpath
+- Autocomplete composition (`SelectableCollectionContext` / `FieldInputContext` / `UNSTABLE_useFilteredListState`)
+- Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
+- Newly publicizing `useEvent`, `useSelectableList`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, `useHasTabbableChild`, or `RouterProvider` (not done)
+
+Form, `FieldError`, calendar month/year pickers and heading, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, TagGroup, Color, Table, Tree, Toast, and Virtualizer remain deferred.
+
 Versions are `0.0.1`. Packages are not published to npm yet.
 
 ## Development
