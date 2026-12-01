@@ -19,7 +19,8 @@
  * and the Color family hooks (`useColorField`, `useColorChannelField`,
  * `useColorSlider`, `useColorArea`, `useColorWheel`, `useColorSwatch`),
  * and the Link / Breadcrumbs hooks (`useLink`, `useBreadcrumbs`,
- * `useBreadcrumbItem`)
+ * `useBreadcrumbItem`),
+ * and the i18n formatter hooks (`useCollator`, `useListFormatter`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -152,6 +153,8 @@ export type {I18nProviderProps, Locale} from './I18nProvider'
 export {useDateFormatter} from './useDateFormatter'
 export type {DateFormatterOptions} from './useDateFormatter'
 export type {DateFormatter} from '@internationalized/date'
+export {useCollator} from './useCollator'
+export {useListFormatter} from './useListFormatter'
 export {useLocalizedStringFormatter, useLocalizedStringDictionary} from './useLocalizedStringFormatter'
 export type {LocalizedStringFormatter} from '@internationalized/string'
 export {useVisuallyHidden, VisuallyHidden} from './VisuallyHidden'
