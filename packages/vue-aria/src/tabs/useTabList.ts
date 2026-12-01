@@ -187,7 +187,9 @@ export function useTabList<T>(
     }
   }
 
-  const onBlur = (e: FocusEvent) => {
+  // Native `blur` does not bubble; Vue installs a native listener for `onBlur`.
+  // Use focusout so leaving a descendant tab clears selectionManager.isFocused.
+  const onFocusOut = (e: FocusEvent) => {
     if (
       listRef.value &&
       !(e.relatedTarget instanceof Node && listRef.value.contains(e.relatedTarget))
@@ -227,31 +229,55 @@ export function useTabList<T>(
     onKeyDown,
     onKeydown: onKeyDown,
     onFocus,
-    onBlur,
+    onFocusout: onFocusOut,
+    onFocusOut,
   }
 
-  const tabListLabelProps: Record<string, any> = {}
-  Object.defineProperties(tabListLabelProps, {
-    id: {get: () => tabsId.value, enumerable: true},
-    'aria-label': {get: () => fieldProps.value['aria-label'] ?? toValue(props['aria-label']) ?? toValue(props.label), enumerable: true},
-    'aria-labelledby': {get: () => fieldProps.value['aria-labelledby'], enumerable: true},
-    'aria-describedby': {get: () => toValue(props['aria-describedby']), enumerable: true},
-    'aria-details': {get: () => toValue(props['aria-details']), enumerable: true},
-  })
-
-  const tabListProps = mergeProps(collectionProps, tabListLabelProps, {
+  // Install label / orientation getters after mergeProps. mergeProps evaluates
+  // getters when checking `=== undefined` and would drop initially-absent ARIA.
+  const tabListProps = mergeProps(collectionProps, {
     role: 'tablist',
   })
-  Object.defineProperty(tabListProps, 'aria-orientation', {
-    configurable: true,
-    enumerable: true,
-    get: () => orientation.value,
-  })
-  // Focusable targets are the Tabs (roving tabIndex), not the tablist itself.
-  Object.defineProperty(tabListProps, 'tabIndex', {
-    configurable: true,
-    enumerable: true,
-    get: () => undefined,
+  Object.defineProperties(tabListProps, {
+    id: {
+      configurable: true,
+      enumerable: true,
+      get: () => tabsId.value,
+    },
+    'aria-label': {
+      configurable: true,
+      enumerable: true,
+      get: () =>
+        fieldProps.value['aria-label'] ??
+        toValue(props['aria-label']) ??
+        toValue(props.label),
+    },
+    'aria-labelledby': {
+      configurable: true,
+      enumerable: true,
+      get: () => fieldProps.value['aria-labelledby'],
+    },
+    'aria-describedby': {
+      configurable: true,
+      enumerable: true,
+      get: () => toValue(props['aria-describedby']),
+    },
+    'aria-details': {
+      configurable: true,
+      enumerable: true,
+      get: () => toValue(props['aria-details']),
+    },
+    'aria-orientation': {
+      configurable: true,
+      enumerable: true,
+      get: () => orientation.value,
+    },
+    // Focusable targets are the Tabs (roving tabIndex), not the tablist itself.
+    tabIndex: {
+      configurable: true,
+      enumerable: true,
+      get: () => undefined,
+    },
   })
 
   return {tabListProps}

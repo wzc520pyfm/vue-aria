@@ -143,7 +143,8 @@ describe('useTabList / useTab / useTabPanel', () => {
             onKeydown: tabListProps.onKeydown,
             onKeyDown: tabListProps.onKeyDown,
             onFocus: tabListProps.onFocus,
-            onBlur: tabListProps.onBlur,
+            onFocusout: tabListProps.onFocusout,
+            onFocusOut: tabListProps.onFocusOut,
             ref: (el: any) => {
               listRef.value = el
               listEl = el

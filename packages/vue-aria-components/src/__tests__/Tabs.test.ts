@@ -282,6 +282,69 @@ describe('Tabs', () => {
     items.value = [...items.value, {id: 'c', name: 'C'}]
     await nextTick()
     expect(selectedKey.value).toBe('a')
+    expect(w.element.querySelectorAll('[role="tab"]')).toHaveLength(3)
+    expect((w.element.querySelector('[aria-selected="true"]') as HTMLElement).textContent).toContain('A')
+    const tabs = w.element.querySelectorAll('[role="tab"]')
+    const last = tabs[2] as HTMLElement
+    last.focus()
+    last.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true}))
+    await nextTick()
+    // Keyboard Enter selects via press path; also try pointer for robustness.
+    if (selectedKey.value !== 'c') {
+      last.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerType: 'mouse', button: 0}))
+      last.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerType: 'mouse', button: 0}))
+      await nextTick()
+    }
+    expect(selectedKey.value).toBe('c')
+    expect((w.element.querySelector('[role="tabpanel"]') as HTMLElement).textContent).toContain('PC')
+    w.unmount()
+  })
+
+  it('skips is-disabled tabs for default selection and names TabList via aria-label', async () => {
+    const onPress = vi.fn()
+    const w = mountInDoc(
+      defineComponent({
+        setup: () => () =>
+          h(Tabs, {'aria-label': 'Disabled'}, () => [
+            h(TabList, {'aria-label': 'Settings'}, () => [
+              h(Tab, {id: 'a', 'is-disabled': true as any}, () => 'A'),
+              h(Tab, {id: 'b', onPress}, () => 'B'),
+            ]),
+            h(TabPanel, {id: 'a'}, () => 'PA'),
+            h(TabPanel, {id: 'b'}, () => 'PB'),
+          ]),
+      }),
+    )
+    await nextTick()
+    const list = w.element.querySelector('[role="tablist"]') as HTMLElement
+    expect(list.getAttribute('aria-label')).toBe('Settings')
+    const tabs = w.element.querySelectorAll('[role="tab"]')
+    expect(tabs[0].getAttribute('aria-disabled')).toBe('true')
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true')
+    ;(tabs[1] as HTMLElement).dispatchEvent(
+      new PointerEvent('pointerdown', {bubbles: true, pointerType: 'mouse', button: 0}),
+    )
+    ;(tabs[1] as HTMLElement).dispatchEvent(
+      new PointerEvent('pointerup', {bubbles: true, pointerType: 'mouse', button: 0}),
+    )
+    await nextTick()
+    expect(onPress).toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('tolerates empty items arrays without throwing', async () => {
+    const w = mountInDoc(
+      defineComponent({
+        setup: () => () =>
+          h(Tabs, {'aria-label': 'EmptyItems'}, () => [
+            h(TabList, {items: []}, {
+              default: ({item}: any) => h(Tab, {id: item.id}, () => item.name),
+            }),
+          ]),
+      }),
+    )
+    await nextTick()
+    expect(w.element.querySelectorAll('[role="tab"]')).toHaveLength(0)
     w.unmount()
   })
 

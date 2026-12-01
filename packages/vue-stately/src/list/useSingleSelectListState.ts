@@ -51,8 +51,33 @@ export function useSingleSelectListState<T extends object>(
 
   const selectedKeys = computed(() => (selectedKey.value != null ? [selectedKey.value] : []))
 
-  const {collection, disabledKeys, selectionManager} = useListState({
-    ...(props as UseListStateProps<T>),
+  // Do not object-spread `props`: that would snapshot live getters (nodes /
+  // disabledKeys / items / …) into plain values for the rest of the lifetime.
+  const listProps: UseListStateProps<T> = {
+    get nodes() {
+      return (props as UseListStateProps<T>).nodes
+    },
+    get items() {
+      return (props as UseListStateProps<T>).items
+    },
+    get collection() {
+      return (props as any).collection
+    },
+    get filter() {
+      return (props as UseListStateProps<T>).filter
+    },
+    get disabledKeys() {
+      return props.disabledKeys
+    },
+    get selectionBehavior() {
+      return (props as any).selectionBehavior
+    },
+    get disabledBehavior() {
+      return (props as any).disabledBehavior
+    },
+    get layoutDelegate() {
+      return (props as any).layoutDelegate
+    },
     selectionMode: 'single',
     disallowEmptySelection: true,
     allowDuplicateSelectionEvents: true,
@@ -69,7 +94,9 @@ export function useSingleSelectListState<T extends object>(
 
       setSelectedKey(key)
     },
-  })
+  }
+
+  const {collection, disabledKeys, selectionManager} = useListState(listProps)
 
   const selectedItem = computed(() =>
     selectedKey.value != null ? collection.value.getItem(selectedKey.value) : null,

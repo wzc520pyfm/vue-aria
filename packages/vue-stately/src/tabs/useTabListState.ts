@@ -55,8 +55,28 @@ export function useTabListState<T extends object>(props: TabListStateOptions<T>)
     ) ??
     undefined
 
+  // Do not object-spread `props`: that would snapshot live getters such as
+  // `selectedKey` / `nodes` / `disabledKeys` into plain values.
   const state = useSingleSelectListState<T>({
-    ...props,
+    get nodes() {
+      return (props as any).nodes
+    },
+    get items() {
+      return (props as any).items
+    },
+    get collection() {
+      return (props as any).collection
+    },
+    get filter() {
+      return (props as any).filter
+    },
+    get disabledKeys() {
+      return props.disabledKeys
+    },
+    get selectedKey() {
+      return toValue(props.selectedKey as MaybeRefOrGetter<Key | null | undefined>)
+    },
+    defaultSelectedKey: initialDefault,
     onSelectionChange: props.onSelectionChange
       ? (key) => {
           if (key != null) {
@@ -65,7 +85,6 @@ export function useTabListState<T extends object>(props: TabListStateOptions<T>)
         }
       : undefined,
     suppressTextValueWarning: true,
-    defaultSelectedKey: initialDefault,
   })
 
   let lastSelectedKey: Key | null = state.selectedKey
