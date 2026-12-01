@@ -95,7 +95,11 @@ export const SelectValueContextKey: InjectionKey<Record<string, any> | undefined
 export const ComboBoxContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('ComboBoxContext')
 export const ComboBoxStateContextKey: InjectionKey<any | null> = Symbol('ComboBoxStateContext')
 export const ComboBoxValueContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('ComboBoxValueContext')
-export const InputContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('InputContext')
+// Symbol.for so root / ColorField / Input entry bundles share one identity
+// (plain Symbol() is inlined per entry when tsup does not split shared chunks).
+export const InputContextKey: InjectionKey<Record<string, any> | undefined> = Symbol.for(
+  'vue-aria-components.InputContext',
+)
 export const TextAreaContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('TextAreaContext')
 
 // Symbol.for so root / TagGroup / Button entry bundles share one identity.

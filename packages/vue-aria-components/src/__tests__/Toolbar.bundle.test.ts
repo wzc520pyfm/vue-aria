@@ -48,6 +48,11 @@ const useTagGroupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria/dist/
 const labelEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Label.js').href
 const textEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Text.js').href
 const buttonRacEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Button.js').href
+const inputEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Input.js').href
+const groupRacEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Group.js').href
+const sliderEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Slider.js').href
+const colorFieldEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ColorField.js').href
+const colorSliderEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ColorSlider.js').href
 const buttonMod = await import(buttonEntry)
 const groupMod = await import(groupEntry)
 const tabsMod = await import(tabsEntry)
@@ -58,6 +63,11 @@ const useTagGroupMod = await import(useTagGroupEntry)
 const labelMod = await import(labelEntry)
 const textMod = await import(textEntry)
 const buttonRacMod = await import(buttonRacEntry)
+const inputMod = await import(inputEntry)
+const groupRacMod = await import(groupRacEntry)
+const sliderMod = await import(sliderEntry)
+const colorFieldMod = await import(colorFieldEntry)
+const colorSliderMod = await import(colorSliderEntry)
 let message = ''
 const host = document.createElement('div')
 document.body.appendChild(host)
@@ -226,6 +236,23 @@ await nextTick()
 const tagCross = tagCrossHost.querySelector('[role="grid"]')
 // Cross-entry LabelContext: TagGroup subpath provides, Label subpath consumes.
 const labelCtxSame = LabelContext === labelMod.LabelContext
+// Input / Group / Slider Symbol.for identity across root vs Color* / own subpaths.
+const inputCtxSame = rootMod.InputContext === inputMod.InputContext
+const inputCtxFor = inputMod.InputContext === Symbol.for('vue-aria-components.InputContext')
+const groupCtxSame = rootMod.GroupContext === groupRacMod.GroupContext
+const groupCtxFor = groupRacMod.GroupContext === Symbol.for('vue-aria-components.GroupContext')
+const sliderStateSame = rootMod.SliderStateContext === sliderMod.SliderStateContext
+const sliderStateFor = sliderMod.SliderStateContext === Symbol.for('vue-aria-components.SliderStateContext')
+const sliderTrackSame = rootMod.SliderTrackContext === sliderMod.SliderTrackContext
+const sliderTrackFor = sliderMod.SliderTrackContext === Symbol.for('vue-aria-components.SliderTrackContext')
+const sliderOutputSame = rootMod.SliderOutputContext === sliderMod.SliderOutputContext
+const sliderOutputFor = sliderMod.SliderOutputContext === Symbol.for('vue-aria-components.SliderOutputContext')
+const colorFieldCtxFor = colorFieldMod.ColorFieldContext === Symbol.for('vue-aria-components.ColorFieldContext')
+const colorSliderCtxFor = colorSliderMod.ColorSliderContext === Symbol.for('vue-aria-components.ColorSliderContext')
+const colorFieldOmitsInput = colorFieldMod.Input === undefined
+const colorFieldOmitsFieldError = colorFieldMod.FieldError === undefined
+const colorSliderOmitsTrack = colorSliderMod.SliderTrack === undefined
+const colorSliderOmitsOutput = colorSliderMod.SliderOutput === undefined
 console.log(JSON.stringify({
   ariaLabel: el && el.getAttribute('aria-label'),
   orientation: el && el.getAttribute('aria-orientation'),
@@ -290,6 +317,24 @@ console.log(JSON.stringify({
   tagDescribed: !!(tagGrid && tagGrid.getAttribute('aria-labelledby')),
   tagDescText: tagDesc && tagDesc.textContent,
   tagLabelledByMatches: !!(tagGrid && tagLabel && tagGrid.getAttribute('aria-labelledby') === tagLabel.id),
+  inputCtxSame,
+  inputCtxFor,
+  groupCtxSame,
+  groupCtxFor,
+  sliderStateSame,
+  sliderStateFor,
+  sliderTrackSame,
+  sliderTrackFor,
+  sliderOutputSame,
+  sliderOutputFor,
+  colorFieldCtxFor,
+  colorSliderCtxFor,
+  colorFieldOmitsInput,
+  colorFieldOmitsFieldError,
+  colorSliderOmitsTrack,
+  colorSliderOmitsOutput,
+  rootExportsColorField: rootMod.ColorField != null,
+  rootExportsColorSlider: rootMod.ColorSlider != null,
 }))
 `
 
@@ -368,6 +413,24 @@ describe('built vue-aria-components entries', () => {
       tagDescribed: boolean
       tagDescText: string | null
       tagLabelledByMatches: boolean
+      inputCtxSame: boolean
+      inputCtxFor: boolean
+      groupCtxSame: boolean
+      groupCtxFor: boolean
+      sliderStateSame: boolean
+      sliderStateFor: boolean
+      sliderTrackSame: boolean
+      sliderTrackFor: boolean
+      sliderOutputSame: boolean
+      sliderOutputFor: boolean
+      colorFieldCtxFor: boolean
+      colorSliderCtxFor: boolean
+      colorFieldOmitsInput: boolean
+      colorFieldOmitsFieldError: boolean
+      colorSliderOmitsTrack: boolean
+      colorSliderOmitsOutput: boolean
+      rootExportsColorField: boolean
+      rootExportsColorSlider: boolean
     }
     expect(result.error).toBe('')
     expect(result.ariaLabel).toBe('From default')
@@ -432,5 +495,23 @@ describe('built vue-aria-components entries', () => {
     expect(result.tagDescribed).toBe(true)
     expect(result.tagDescText).toBe('Desc')
     expect(result.tagLabelledByMatches).toBe(true)
+    expect(result.inputCtxSame).toBe(true)
+    expect(result.inputCtxFor).toBe(true)
+    expect(result.groupCtxSame).toBe(true)
+    expect(result.groupCtxFor).toBe(true)
+    expect(result.sliderStateSame).toBe(true)
+    expect(result.sliderStateFor).toBe(true)
+    expect(result.sliderTrackSame).toBe(true)
+    expect(result.sliderTrackFor).toBe(true)
+    expect(result.sliderOutputSame).toBe(true)
+    expect(result.sliderOutputFor).toBe(true)
+    expect(result.colorFieldCtxFor).toBe(true)
+    expect(result.colorSliderCtxFor).toBe(true)
+    expect(result.colorFieldOmitsInput).toBe(true)
+    expect(result.colorFieldOmitsFieldError).toBe(true)
+    expect(result.colorSliderOmitsTrack).toBe(true)
+    expect(result.colorSliderOmitsOutput).toBe(true)
+    expect(result.rootExportsColorField).toBe(true)
+    expect(result.rootExportsColorSlider).toBe(true)
   }, 180000)
 })

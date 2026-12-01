@@ -43,7 +43,9 @@ export interface GroupProps {
   style?: any
 }
 
-export const GroupContextKey: InjectionKey<Record<string, any> | null> = Symbol(
+// Symbol.for so root / ColorField / Group / NumberField entry bundles share one
+// identity (plain Symbol() is inlined per entry when tsup does not split shared chunks).
+export const GroupContextKey: InjectionKey<Record<string, any> | null> = Symbol.for(
   'vue-aria-components.GroupContext',
 )
 export {GroupContextKey as GroupContext}

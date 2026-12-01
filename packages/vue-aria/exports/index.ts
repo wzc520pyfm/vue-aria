@@ -15,7 +15,9 @@
  * and the Tabs hooks (`useTabList`, `useTab`, `useTabPanel`),
  * the GridList hooks (`useGridList`, `useGridListItem`,
  * `useGridListSection`, `useGridListSelectionCheckbox`),
- * and the TagGroup hooks (`useTagGroup`, `useTag`)
+ * and the TagGroup hooks (`useTagGroup`, `useTag`),
+ * and the Color family hooks (`useColorField`, `useColorChannelField`,
+ * `useColorSlider`, `useColorArea`, `useColorWheel`, `useColorSwatch`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -272,3 +274,35 @@ export type {
   AriaTagProps,
   TagAria,
 } from './useTagGroup'
+
+export {useColorField, useColorChannelField} from './useColorField'
+export type {
+  AriaColorFieldProps,
+  ColorFieldAria,
+  AriaColorChannelFieldProps,
+  ColorChannelFieldAria,
+} from './useColorField'
+
+export {useColorSlider} from './useColorSlider'
+export type {
+  AriaColorSliderProps,
+  AriaColorSliderOptions,
+  ColorSliderAria,
+} from './useColorSlider'
+
+export {useColorArea} from './useColorArea'
+export type {
+  AriaColorAreaProps,
+  AriaColorAreaOptions,
+  ColorAreaAria,
+} from './useColorArea'
+
+export {useColorWheel} from './useColorWheel'
+export type {
+  AriaColorWheelProps,
+  AriaColorWheelOptions,
+  ColorWheelAria,
+} from './useColorWheel'
+
+export {useColorSwatch} from './useColorSwatch'
+export type {AriaColorSwatchProps, ColorSwatchAria} from './useColorSwatch'

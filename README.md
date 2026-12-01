@@ -127,7 +127,7 @@ This Slider slice adds single-value and multi-thumb sliders:
 - `vue-aria`: `useSlider`, `useSliderThumb` (both from the root and from `vue-aria/useSlider`; there is no `useSliderThumb` subpath)
 - `vue-aria-components`: `Slider`, `SliderOutput`, `SliderTrack`, `SliderThumb`, `SliderFill`, plus `SliderContext`, `SliderOutputContext`, `SliderTrackContext`, `SliderFillContext`, and `SliderStateContext`. The `Slider` entry also re-exports `Label`. There is no `SliderThumb` or `SliderFill` subpath and no `SliderThumbContext`.
 
-Scope: Slider only. Defaults are min 0, max 100, step 1, and horizontal. An omitted value is an array callback; a numeric `value` or `defaultValue` stays scalar. Thumbs do not cross, track clicks move the nearest thumb (an equal distance selects the end thumb), and drags commit `change` then lowercase `changeend` (`onChange` / `onChangeend` on the component, `onChange` / `onChangeEnd` on the hooks). A visually hidden native `input[type=range]` keeps focus, name, form submission, reset, and the accessible value. Horizontal RTL and vertical axes, Arrow / Shift+Arrow / Home / End / PageUp / PageDown (including key repeat), per-thumb disabled, localized range output, and fill offsets are included. `className` accepts a string or a state function. A string `style` is kept together with the default thumb, track, and fill position. Context values are the default and local values override them, including an explicit `false`. `data-*` booleans render `"true"` or are omitted; `data-orientation` is the orientation string. Form, `FieldError`, ColorSlider, and a public `useMove` remain deferred and are not exported.
+Scope: Slider only. Defaults are min 0, max 100, step 1, and horizontal. An omitted value is an array callback; a numeric `value` or `defaultValue` stays scalar. Thumbs do not cross, track clicks move the nearest thumb (an equal distance selects the end thumb), and drags commit `change` then lowercase `changeend` (`onChange` / `onChangeend` on the component, `onChange` / `onChangeEnd` on the hooks). A visually hidden native `input[type=range]` keeps focus, name, form submission, reset, and the accessible value. Horizontal RTL and vertical axes, Arrow / Shift+Arrow / Home / End / PageUp / PageDown (including key repeat), per-thumb disabled, localized range output, and fill offsets are included. `className` accepts a string or a state function. A string `style` is kept together with the default thumb, track, and fill position. Context values are the default and local values override them, including an explicit `false`. `data-*` booleans render `"true"` or are omitted; `data-orientation` is the orientation string. Form, `FieldError`, and a public `useMove` remain deferred and are not exported. ColorSlider is covered in the Color family core slice below.
 
 This ProgressBar and Meter slice adds read-only progress and meter:
 
@@ -195,7 +195,7 @@ This GridList slice is not complete RAC parity. Intentional omissions (not faked
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
 - Newly publicizing `useEvent`, `useSelectableList`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, `useHasTabbableChild`, or `RouterProvider` (not done)
 
-Form, `FieldError`, calendar month/year pickers and heading, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, Color, Table, Tree, Toast, Virtualizer, TokenField, and DnD remain deferred.
+Form, `FieldError`, calendar month/year pickers and heading, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, Table, Tree, Toast, Virtualizer, TokenField, and DnD remain deferred (Color is covered in the Color family core slice below).
 
 This TagGroup selection, keyboard-navigation, labeling, and remove/close core slice adds:
 
@@ -213,7 +213,29 @@ This TagGroup slice is not complete RAC parity. Intentional omissions (not faked
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning (same as GridList / Tabs)
 - No `TagSection`; no newly public `hookData`, `useEvent`, selectable helpers, `useFocusRing`, `useLink`, `useHasTabbableChild`, announcement helpers, or `RouterProvider`
 
-Later slices still deferred (do not start in this PR): Autocomplete, Color, Table, Tree, Toast, DnD, Virtualizer, TokenField, Form / FieldError, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement.
+Later slices still deferred (do not start in this PR): Autocomplete, Form / FieldError, calendar heading/month-year, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement.
+
+This Color family core slice adds:
+
+- `vue-stately`: `parseColor` / `getColorChannels` / Color types, `useColorFieldState` / `useColorChannelFieldState`, `useColorSliderState`, `useColorAreaState`, `useColorWheelState`, `useColorPickerState`
+- `vue-aria`: `useColorField` / `useColorChannelField`, `useColorSlider`, `useColorArea`, `useColorWheel`, `useColorSwatch` from the package root and from their official subpaths
+- `vue-aria-components`: `ColorField` / `ColorFieldContext` / `ColorFieldStateContext`, `ColorSlider` / `ColorSliderContext` / `ColorSliderStateContext`, `ColorThumb` (own subpath; also re-exported from ColorSlider / ColorArea / ColorWheel), `ColorArea` / `ColorAreaContext` / `ColorAreaStateContext`, `ColorWheel` / `ColorWheelContext` / `ColorWheelTrack` / `ColorWheelTrackContext` / `ColorWheelStateContext`, `ColorSwatch` / `ColorSwatchContext`, `ColorSwatchPicker` / `ColorSwatchPickerItem` / `ColorSwatchPickerContext`, `ColorPicker` / `ColorPickerContext` / `ColorPickerStateContext`, plus related Props / RenderProps / *State types and `parseColor` / `getColorChannels` / Color types from those Color subpaths. Contexts use `Symbol.for('vue-aria-components.…')`. Private identity wiring: `InputContext` / `GroupContext` / `SliderStateContext` / `SliderTrackContext` / `SliderOutputContext` / `InternalColorThumbContext` use `Symbol.for` so Color* / Input / Group / Slider entry bundles share one identity (public APIs unchanged). ColorSwatchPicker composes existing `ListBox` / `ListBoxItem`. ColorSlider composes existing `SliderTrack` / `SliderOutput`. ColorSwatchPicker default aria-label uses an internal intl aggregator over `packages/vue-aria-components/intl/*.json` (colorSwatchPicker key only — not Select / Table / DropZone).
+
+Scope: Color family core — not full RAC Color parity. Channel ColorField when `channel` is set, else hex. ColorPicker syncs `value` + `onChange` / `onChangeEnd` across children via live getters. Component events are lowercase (`change` / `changeend`). `className` follows `computedClassName ?? defaultClassName` with defaults `react-aria-ColorField` / `ColorSlider` / `ColorThumb` / `ColorArea` / `ColorWheel` / `ColorWheelTrack` / `ColorSwatch` / `ColorSwatchPicker` / `ColorSwatchPickerItem` / `ColorPicker`. Boolean data attributes render `"true"` or are omitted; `data-rac` is not rendered. Hidden native range / hidden inputs for focus, name, and form submit are in scope.
+
+This Color family slice is not complete RAC parity. Intentional omissions (not faked):
+
+- ColorField subpath does not re-export `Input` / `Label` / `Text` / `FieldError` / `DEFAULT_SLOT` (those keep their own subpaths; FieldError remains unexported). ColorSlider subpath does not re-export `SliderOutput` / `SliderTrack` (they stay on Slider). No `FieldErrorContext` backfill — use native validity + Text `slot="errorMessage"` / `isInvalid`
+- `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Official router integration (`RouterProvider` / client `navigate` / full Link)
+- Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
+- Do not newly publicize `useMove`, `useSpinButton`, `useScrollWheel`, `useFormattedTextField`, `useEvent`, `useLabels`, `focusWithoutScrolling`, `useColorAreaGradient`, `useColorPicker` hook, or `RouterProvider`
+
+Forced deviations (Vue composition constraints; not claimed as official RAC parity):
+
+- `ColorSwatchPickerItem` is a declarative marker child: `ColorSwatchPicker` reads its props/slots and renders them through existing `ListBox` / `ListBoxItem` (the collection walker only recognizes `ListBoxItem` by name). ListBox source is unchanged. The ListBox root may still carry its own `react-aria-ListBox` class alongside `react-aria-ColorSwatchPicker`.
+
+Deferred (do not start): Autocomplete, Form / FieldError, calendar heading/month-year, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement.
 
 Versions are `0.0.1`. Packages are not published to npm yet.
 
