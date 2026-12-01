@@ -36,6 +36,13 @@ import {mergeProps} from 'vue-aria'
 // imports of vue-stately internals; tsup inlines it at build time.
 import {filterDOMProps} from '../../vue-aria/src/utils/filterDOMProps'
 import {LabelContextKey, TextContextKey} from './context'
+import {DEFAULT_SLOT} from './defaultSlot'
+import {readAriaProp} from './toolbarDom'
+
+/** Vue camelizes `aria-*` prop keys on the props object; read both forms. */
+function ariaFromProps(props: Record<string, any>, key: string) {
+  return readAriaProp(props, {}, null, key) as string | undefined
+}
 
 export const CheckboxGroupStateContextKey: InjectionKey<CheckboxGroupState | null> = Symbol(
   'vue-aria-components.CheckboxGroupStateContext',
@@ -47,12 +54,14 @@ export const CheckboxGroupContextKey: InjectionKey<Record<string, any> | undefin
 )
 export {CheckboxGroupContextKey as CheckboxGroupContext}
 
-export const CheckboxFieldContextKey: InjectionKey<Record<string, any> | undefined> = Symbol(
+// Symbol.for so GridList (selection checkbox provider) and Checkbox entry bundles
+// share one identity across subpath imports.
+export const CheckboxFieldContextKey: InjectionKey<Record<string, any> | undefined> = Symbol.for(
   'vue-aria-components.CheckboxFieldContext',
 )
 export {CheckboxFieldContextKey as CheckboxFieldContext}
 
-export const CheckboxContextKey: InjectionKey<Record<string, any> | undefined> = Symbol(
+export const CheckboxContextKey: InjectionKey<Record<string, any> | undefined> = Symbol.for(
   'vue-aria-components.CheckboxContext',
 )
 export {CheckboxContextKey as CheckboxContext}
@@ -277,17 +286,43 @@ function liveCopy(source: Record<string, any>): Record<string, any> {
   return out
 }
 
+/**
+ * Resolve a slotted context value (official `useSlottedContext` shape) without
+ * changing the public Checkbox API. Flat contexts stay flat; `slot={null}`
+ * fully opts out.
+ */
+function resolveContextSlot(
+  ctx: Record<string, any> | undefined,
+  slot: string | null | undefined,
+): Record<string, any> | undefined {
+  if (slot === null) return undefined
+  if (!ctx) return undefined
+  const slots = ctx.slots as Record<PropertyKey, Record<string, any> | undefined> | undefined
+  if (slots) {
+    const slotKey: PropertyKey = slot ? slot : DEFAULT_SLOT
+    return slots[slotKey]
+  }
+  return ctx
+}
+
 /** Official `useContextProps`: context values fill in props left undefined. */
 function contextProps(
   props: Record<string, any>,
   ctx: Record<string, any> | undefined,
 ): Record<string, any> {
-  if (!ctx) return props
+  const resolved = resolveContextSlot(ctx, props.slot as string | null | undefined)
+  if (!resolved) return props
   const out: Record<string, any> = {}
-  const keys = new Set([...Object.keys(ctx), ...Object.keys(props)])
+  const keys = new Set([...Object.keys(resolved), ...Object.keys(props)])
   for (const key of keys) {
+    if (key === 'slots') continue
+    // Function handlers from context are copied as values; everything else stays live.
+    if (typeof resolved[key] === 'function' && props[key] === undefined) {
+      out[key] = resolved[key]
+      continue
+    }
     Object.defineProperty(out, key, {
-      get: () => (props[key] !== undefined ? props[key] : ctx[key]),
+      get: () => (props[key] !== undefined ? props[key] : resolved[key]),
       enumerable: true,
       configurable: true,
     })
@@ -340,10 +375,10 @@ const checkboxStateProps = (props: any, validationBehavior: () => 'aria' | 'nati
   description: () => props.description,
   errorMessage: () => props.errorMessage,
   id: () => props.id,
-  'aria-label': () => props['aria-label'],
-  'aria-labelledby': () => props['aria-labelledby'],
-  'aria-describedby': () => props['aria-describedby'],
-  'aria-errormessage': () => props['aria-errormessage'],
+  'aria-label': () => ariaFromProps(props, 'aria-label'),
+  'aria-labelledby': () => ariaFromProps(props, 'aria-labelledby'),
+  'aria-describedby': () => ariaFromProps(props, 'aria-describedby'),
+  'aria-errormessage': () => ariaFromProps(props, 'aria-errormessage'),
 })
 
 /**
@@ -636,11 +671,11 @@ const CheckboxFieldGroup = defineComponent({
         name: () => props.name,
         form: () => props.form,
         id: () => props.id,
-        'aria-label': () => props['aria-label'],
-        'aria-labelledby': () => props['aria-labelledby'],
-        'aria-describedby': () => props['aria-describedby'],
-        'aria-errormessage': () => props['aria-errormessage'],
-        'aria-controls': () => props['aria-controls'],
+        'aria-label': () => ariaFromProps(props, 'aria-label'),
+        'aria-labelledby': () => ariaFromProps(props, 'aria-labelledby'),
+        'aria-describedby': () => ariaFromProps(props, 'aria-describedby'),
+        'aria-errormessage': () => ariaFromProps(props, 'aria-errormessage'),
+        'aria-controls': () => ariaFromProps(props, 'aria-controls'),
         isIndeterminate: () => props.isIndeterminate,
         ...checkboxHandlerProps(props),
       } as any,
@@ -686,11 +721,11 @@ const CheckboxFieldSolo = defineComponent({
         name: () => props.name,
         form: () => props.form,
         id: () => props.id,
-        'aria-label': () => props['aria-label'],
-        'aria-labelledby': () => props['aria-labelledby'],
-        'aria-describedby': () => props['aria-describedby'],
-        'aria-errormessage': () => props['aria-errormessage'],
-        'aria-controls': () => props['aria-controls'],
+        'aria-label': () => ariaFromProps(props, 'aria-label'),
+        'aria-labelledby': () => ariaFromProps(props, 'aria-labelledby'),
+        'aria-describedby': () => ariaFromProps(props, 'aria-describedby'),
+        'aria-errormessage': () => ariaFromProps(props, 'aria-errormessage'),
+        'aria-controls': () => ariaFromProps(props, 'aria-controls'),
         isIndeterminate: () => props.isIndeterminate,
         ...checkboxHandlerProps(props),
       } as any,
@@ -715,17 +750,28 @@ export const CheckboxField = defineComponent({
   setup(props, {slots, attrs, emit}) {
     const groupState = inject(CheckboxGroupStateContextKey, null)
     const fieldCtx = inject(CheckboxFieldContextKey, undefined)
-    return () =>
-      h(
+    return () => {
+      const merged = contextProps(props as any, fieldCtx)
+      const contextOnChange = merged.onChange as ((value?: boolean) => void) | undefined
+      const plain: Record<string, any> = {}
+      for (const key of Object.keys(merged)) {
+        const value = merged[key]
+        if (value !== undefined) plain[key] = value
+      }
+      return h(
         groupState ? CheckboxFieldGroup : CheckboxFieldSolo,
         {
-          ...contextProps(props as any, fieldCtx),
+          ...plain,
           ...(attrs as any),
           groupState,
-          onChange: (isSelected: boolean) => emit('change', isSelected),
+          onChange: (isSelected: boolean) => {
+            contextOnChange?.(isSelected)
+            emit('change', isSelected)
+          },
         } as any,
         slots,
       )
+    }
   },
 })
 
@@ -758,11 +804,11 @@ const CheckboxGroupItemInner = defineComponent({
         name: () => props.name,
         form: () => props.form,
         id: () => props.id,
-        'aria-label': () => props['aria-label'],
-        'aria-labelledby': () => props['aria-labelledby'],
-        'aria-describedby': () => props['aria-describedby'],
-        'aria-errormessage': () => props['aria-errormessage'],
-        'aria-controls': () => props['aria-controls'],
+        'aria-label': () => ariaFromProps(props, 'aria-label'),
+        'aria-labelledby': () => ariaFromProps(props, 'aria-labelledby'),
+        'aria-describedby': () => ariaFromProps(props, 'aria-describedby'),
+        'aria-errormessage': () => ariaFromProps(props, 'aria-errormessage'),
+        'aria-controls': () => ariaFromProps(props, 'aria-controls'),
         isIndeterminate: () => props.isIndeterminate,
         ...checkboxHandlerProps(props),
       } as any,
@@ -814,11 +860,11 @@ const CheckboxSoloInner = defineComponent({
         name: () => props.name,
         form: () => props.form,
         id: () => props.id,
-        'aria-label': () => props['aria-label'],
-        'aria-labelledby': () => props['aria-labelledby'],
-        'aria-describedby': () => props['aria-describedby'],
-        'aria-errormessage': () => props['aria-errormessage'],
-        'aria-controls': () => props['aria-controls'],
+        'aria-label': () => ariaFromProps(props, 'aria-label'),
+        'aria-labelledby': () => ariaFromProps(props, 'aria-labelledby'),
+        'aria-describedby': () => ariaFromProps(props, 'aria-describedby'),
+        'aria-errormessage': () => ariaFromProps(props, 'aria-errormessage'),
+        'aria-controls': () => ariaFromProps(props, 'aria-controls'),
         isIndeterminate: () => props.isIndeterminate,
         ...checkboxHandlerProps(props),
       } as any,
@@ -852,17 +898,38 @@ export const Checkbox = defineComponent({
   setup(props, {slots, attrs, emit}) {
     const groupState = inject(CheckboxGroupStateContextKey, null)
     const checkboxCtx = inject(CheckboxContextKey, undefined)
-    return () =>
-      h(
+    return () => {
+      // Prefer the declared prop; fall back to attrs.slot (some vnode paths).
+      const slotName =
+        props.slot !== undefined
+          ? props.slot
+          : ((attrs as any).slot as string | null | undefined)
+      const merged = contextProps({...(props as any), slot: slotName}, checkboxCtx)
+      const contextOnChange = merged.onChange as ((value?: boolean) => void) | undefined
+      // Materialize live getters into a plain bag for the inner component vnode.
+      // Skip undefined so Vue camelCase defaults (e.g. ariaLabel: undefined) do not
+      // clobber hyphenated context values (aria-label) on the same vnode props.
+      const plain: Record<string, any> = {}
+      for (const key of Object.keys(merged)) {
+        const value = merged[key]
+        if (value !== undefined) plain[key] = value
+      }
+      return h(
         groupState ? CheckboxGroupItemInner : CheckboxSoloInner,
         {
-          ...contextProps(props as any, checkboxCtx),
+          ...plain,
           ...(attrs as any),
           groupState,
-          onChange: (isSelected: boolean) => emit('change', isSelected),
+          onChange: (isSelected: boolean) => {
+            // GridList selection checkboxes provide onChange via context; chain it
+            // before the local emit so selection state updates.
+            contextOnChange?.(isSelected)
+            emit('change', isSelected)
+          },
         } as any,
         slots,
       )
+    }
   },
 })
 

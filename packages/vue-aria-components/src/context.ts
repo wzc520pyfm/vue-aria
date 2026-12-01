@@ -53,7 +53,11 @@ export const OVERLAY_COMPONENT_NAMES = new Set(['Modal', 'ModalOverlay', 'Popove
 
 // Collections
 export const ListBoxContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('ListBoxContext')
-export const ListStateContextKey: InjectionKey<ListState<unknown> | null> = Symbol('ListStateContext')
+// Symbol.for so root / ListBox / GridList / Select entry bundles share one identity
+// (plain Symbol() is inlined per entry when tsup does not split shared chunks).
+export const ListStateContextKey: InjectionKey<ListState<unknown> | null> = Symbol.for(
+  'vue-aria-components.ListStateContext',
+)
 export const CollectionContextKey: InjectionKey<{items: import('vue').ComputedRef<unknown[] | undefined>; dependencies: import('vue').ComputedRef<unknown[]>} | undefined> = Symbol('CollectionContext')
 export const ListBoxSectionContextKey: InjectionKey<{key: Key | null} | undefined> = Symbol('ListBoxSectionContext')
 export const HeaderContextKey: InjectionKey<Record<string, any> | undefined> = Symbol('HeaderContext')

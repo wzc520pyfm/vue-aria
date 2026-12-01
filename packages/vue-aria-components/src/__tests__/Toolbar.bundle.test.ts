@@ -36,14 +36,18 @@ const root = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/i
 const sub = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Toolbar.js').href
 const {createApp, h, nextTick, provide} = await import('vue')
 const rootMod = await import(root)
-const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext} = rootMod
+const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext, GridListContext, GridListHeaderContext, ListStateContext} = rootMod
 const {Toolbar, ToolbarContext} = await import(sub)
 const buttonEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButton.js').href
 const groupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButtonGroup.js').href
 const tabsEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Tabs.js').href
+const gridListEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/GridList.js').href
+const useGridListEntry = pathToFileURL(process.cwd() + '/packages/vue-aria/dist/useGridList.js').href
 const buttonMod = await import(buttonEntry)
 const groupMod = await import(groupEntry)
 const tabsMod = await import(tabsEntry)
+const gridListMod = await import(gridListEntry)
+const useGridListMod = await import(useGridListEntry)
 let message = ''
 const host = document.createElement('div')
 document.body.appendChild(host)
@@ -154,6 +158,29 @@ createApp({
 }).mount(crossHost)
 await nextTick()
 const crossList = crossHost.querySelector('[role="tablist"]')
+const gridHost = document.createElement('div')
+document.body.appendChild(gridHost)
+createApp({
+  setup() {
+    return () => h(gridListMod.GridList, {'aria-label': 'Bundle'}, () => [
+      h(gridListMod.GridListItem, {id: 'a'}, () => 'A'),
+    ])
+  },
+}).mount(gridHost)
+await nextTick()
+const gridEl = gridHost.querySelector('[role="grid"]')
+const gridCrossHost = document.createElement('div')
+document.body.appendChild(gridCrossHost)
+createApp({
+  setup() {
+    provide(GridListContext, {'aria-label': 'From root grid ctx', className: 'from-root-grid'})
+    return () => h(gridListMod.GridList, {}, () => [
+      h(gridListMod.GridListItem, {id: 'x'}, () => 'X'),
+    ])
+  },
+}).mount(gridCrossHost)
+await nextTick()
+const gridCross = gridCrossHost.querySelector('[role="grid"]')
 console.log(JSON.stringify({
   ariaLabel: el && el.getAttribute('aria-label'),
   orientation: el && el.getAttribute('aria-orientation'),
@@ -183,6 +210,18 @@ console.log(JSON.stringify({
   tabsOmitsDefaultSlot: tabsMod.DEFAULT_SLOT === undefined,
   tabsCrossOrientation: crossList && crossList.getAttribute('aria-orientation'),
   rootExportsTabPanels: rootMod.TabPanels != null,
+  gridRole: gridEl && gridEl.getAttribute('role'),
+  gridCtxSame: GridListContext === gridListMod.GridListContext,
+  gridHeaderCtxSame: GridListHeaderContext === gridListMod.GridListHeaderContext,
+  gridListStateSame: ListStateContext === gridListMod.ListStateContext,
+  gridOmitsIndicator: gridListMod.SelectionIndicator === undefined,
+  gridOmitsDefaultSlot: gridListMod.DEFAULT_SLOT === undefined,
+  gridCrossLabel: gridCross && gridCross.getAttribute('aria-label'),
+  rootExportsGridList: rootMod.GridList != null,
+  useGridListHook: typeof useGridListMod.useGridList === 'function',
+  useGridListItemHook: typeof useGridListMod.useGridListItem === 'function',
+  useGridListSectionHook: typeof useGridListMod.useGridListSection === 'function',
+  useGridListSelectionCheckboxHook: typeof useGridListMod.useGridListSelectionCheckbox === 'function',
 }))
 `
 
@@ -226,6 +265,18 @@ describe('built vue-aria-components entries', () => {
       tabsOmitsDefaultSlot: boolean
       tabsCrossOrientation: string | null
       rootExportsTabPanels: boolean
+      gridRole: string | null
+      gridCtxSame: boolean
+      gridHeaderCtxSame: boolean
+      gridListStateSame: boolean
+      gridOmitsIndicator: boolean
+      gridOmitsDefaultSlot: boolean
+      gridCrossLabel: string | null
+      rootExportsGridList: boolean
+      useGridListHook: boolean
+      useGridListItemHook: boolean
+      useGridListSectionHook: boolean
+      useGridListSelectionCheckboxHook: boolean
     }
     expect(result.error).toBe('')
     expect(result.ariaLabel).toBe('From default')
@@ -255,5 +306,17 @@ describe('built vue-aria-components entries', () => {
     expect(result.tabsOmitsDefaultSlot).toBe(true)
     expect(result.tabsCrossOrientation).toBe('vertical')
     expect(result.rootExportsTabPanels).toBe(true)
+    expect(result.gridRole).toBe('grid')
+    expect(result.gridCtxSame).toBe(true)
+    expect(result.gridHeaderCtxSame).toBe(true)
+    expect(result.gridListStateSame).toBe(true)
+    expect(result.gridOmitsIndicator).toBe(true)
+    expect(result.gridOmitsDefaultSlot).toBe(true)
+    expect(result.gridCrossLabel).toBe('From root grid ctx')
+    expect(result.rootExportsGridList).toBe(true)
+    expect(result.useGridListHook).toBe(true)
+    expect(result.useGridListItemHook).toBe(true)
+    expect(result.useGridListSectionHook).toBe(true)
+    expect(result.useGridListSelectionCheckboxHook).toBe(true)
   }, 180000)
 })

@@ -73,6 +73,8 @@ const ARIA_CAMEL: Record<string, string> = {
   'aria-labelledby': 'ariaLabelledby',
   'aria-describedby': 'ariaDescribedby',
   'aria-details': 'ariaDetails',
+  'aria-errormessage': 'ariaErrormessage',
+  'aria-controls': 'ariaControls',
 }
 
 export function readAriaProp(
