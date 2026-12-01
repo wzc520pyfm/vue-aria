@@ -57,3 +57,18 @@ export interface Collection<T> {
   getLastKey(): Key | null
   getChildren(key: Key): Iterable<CollectionNode<T>>
 }
+
+/**
+ * Official `SortDescriptor` from `@react-types/shared` (needed by this slice's
+ * `useAsyncList`). Placed here as a shared supplement; already-exported hook
+ * public APIs and consumer behavior are unchanged.
+ */
+export interface SortDescriptor {
+  /** The key of the column to sort by. */
+  column: Key
+  /** The direction to sort by. */
+  direction: SortDirection
+}
+
+/** Official `SortDirection`. */
+export type SortDirection = 'ascending' | 'descending'

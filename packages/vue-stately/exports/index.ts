@@ -8,10 +8,11 @@
  * SearchField state, the Checkbox / Radio / Switch toggle state slice, and
  * the Disclosure slice (`useDisclosureState`, `useDisclosureGroupState`), and
  * the Slider slice (`useSliderState`), the Tabs state slice
- * (`useSingleSelectListState`, `useTabListState`), and the Color family
+ * (`useSingleSelectListState`, `useTabListState`), the Color family
  * (`parseColor`, `useColorFieldState`, `useColorSliderState`,
- * `useColorAreaState`, `useColorWheelState`, `useColorPickerState`) on top of
- * the interaction hooks and Hero UI Vue behavior contract.
+ * `useColorAreaState`, `useColorWheelState`, `useColorPickerState`), and the
+ * collection data hooks core (`useListData`, `useAsyncList`, `useTreeData`)
+ * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {useOverlayTriggerState} from './useOverlayTriggerState'
 export type {
@@ -49,7 +50,22 @@ export {equalSets} from './equalSets'
 export {ListCollection} from './ListCollection'
 export {useListState} from './useListState'
 export type {ListProps, ListState} from './useListState'
-export type {Collection, CollectionNode, Key} from './useListState'
+export type {Collection, CollectionNode, Key, SortDescriptor, SortDirection} from './useListState'
+
+export {useListData} from './useListData'
+export type {ListOptions, ListData} from './useListData'
+
+export {useAsyncList} from './useAsyncList'
+export type {
+  AsyncListOptions,
+  AsyncListData,
+  AsyncListLoadFunction,
+  AsyncListLoadOptions,
+  AsyncListStateUpdate,
+} from './useAsyncList'
+
+export {useTreeData} from './useTreeData'
+export type {TreeOptions, TreeData} from './useTreeData'
 
 export {useSingleSelectListState} from './useSingleSelectListState'
 export type {SingleSelectListProps, SingleSelectListState} from './useSingleSelectListState'

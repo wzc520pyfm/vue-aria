@@ -1043,7 +1043,9 @@ describe('ComboBox', () => {
     expect((components as any).useComboBox).toBeUndefined()
     expect((components as any).useTextField).toBeUndefined()
     // DateField slice: `Group` is now exported (DateField/TimeField input group).
-    for (const name of ['FieldError', 'Form', 'Autocomplete', 'useTreeState', 'useAsyncList', 'HiddenSelect']) {
+    // Collection data hooks (`useListData` / `useAsyncList` / `useTreeData`) are
+    // exported from this package root in the data-hooks slice; `useTreeState` is not.
+    for (const name of ['FieldError', 'Form', 'Autocomplete', 'useTreeState', 'HiddenSelect']) {
       expect((components as any)[name]).toBeUndefined()
     }
 

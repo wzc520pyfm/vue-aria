@@ -44,3 +44,20 @@ export {useMenuTriggerState} from './menu/useMenuTriggerState'
 export type {MenuTriggerProps, MenuTriggerType, MenuTriggerState, RootMenuTriggerState} from './menu/useMenuTriggerState'
 export {useSubmenuTriggerState} from './menu/useSubmenuTriggerState'
 export type {SubmenuTriggerProps, SubmenuTriggerState} from './menu/useSubmenuTriggerState'
+
+export type {SortDescriptor, SortDirection} from './collections/types'
+
+export {useListData} from './data/useListData'
+export type {ListOptions, ListData} from './data/useListData'
+
+export {useAsyncList} from './data/useAsyncList'
+export type {
+  AsyncListOptions,
+  AsyncListData,
+  AsyncListLoadFunction,
+  AsyncListLoadOptions,
+  AsyncListStateUpdate,
+} from './data/useAsyncList'
+
+export {useTreeData} from './data/useTreeData'
+export type {TreeOptions, TreeData} from './data/useTreeData'
