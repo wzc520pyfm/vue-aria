@@ -273,6 +273,28 @@ Forced deviations / Vue adaptations (public API unchanged vs official names; exi
 
 - `useCalendarHeading` returns a live string box (string coercion / `` `${title}` `` inside a render function) so Vue reactivity tracks `visibleRange` / `offset` / `format` without changing the official `string` return type. Month / year picker aria bags use live getters (same pattern as other vue-aria hooks).
 
+This collection data hooks core slice adds:
+
+- `vue-stately`: `useListData`, `useAsyncList`, and `useTreeData` from the package root and from official subpaths `vue-stately/useListData`, `vue-stately/useAsyncList`, and `vue-stately/useTreeData`. Types: `ListOptions` / `ListData`, `AsyncListOptions` / `AsyncListData` / `AsyncListLoadFunction` / `AsyncListLoadOptions` / `AsyncListStateUpdate`, `TreeOptions` / `TreeData`. Root also exports `SortDescriptor` / `SortDirection` (needed by this slice; not previously on main). `LoadingState` is used by `AsyncListData` and is not given a dedicated subpath. `createListActions` stays private (shared by `useListData` / `useAsyncList` only). The data-hook `ListState` type and `TreeNode` are not publicized (would collide with `useListState`'s `ListState`; callers may use `TreeData<T>['items'][number]`).
+- `vue-aria-components`: re-exports the three hooks and types from the package root and from `vue-aria-components/useListData`, `vue-aria-components/useAsyncList`, and `vue-aria-components/useTreeData`, aliasing `ListOptions` as `ListDataOptions` and `TreeOptions` as `TreeDataOptions` (async type names are not aliased). Those subpaths do not re-export `Collection` / `ListBox` / `GridList` / `Tree` / `Table` / `DEFAULT_SLOT`.
+- No new `vue-aria` hook and no new RAC visual component. Official `react-aria` root does not export these hooks — they are not added to the `vue-aria` package root or any `vue-aria/*` subpath.
+
+Scope: collection data hooks core only — not RAC Tree / Table / Autocomplete, and not a rewrite of already-landed ListBox / GridList / TagGroup / Menu / Select / ComboBox. Callers may pass `list.items` into existing collection components or render tree nodes themselves. `useTreeData` is not `useTreeState` and does not ship a Tree component.
+
+This collection data hooks slice is not complete RAC collection parity. Intentional omissions (not faked):
+
+- This slice is collection data hooks core (`useListData` / `useAsyncList` / `useTreeData`), not RAC Tree / Table / Autocomplete, and not a rewrite of already-landed ListBox / GridList
+- `useTreeData` is not `useTreeState` and does not ship a Tree component; callers may hand data to existing collection components or render it themselves
+- Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`
+- Intentionally omitted: `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Not newly public: `useFocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `createListActions`, `RouterProvider`, `Form`, `FieldError`
+- Still deferred after this slice: Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger, PreviewTrigger
+
+Forced deviations / private supplements (public API of already-exported hooks unchanged; existing consumer behavior unchanged):
+
+- `SortDescriptor` / `SortDirection` are defined in the existing `packages/vue-stately/src/collections/types.ts` shared types file (official pulls them from `@react-types/shared`) and exported from the `vue-stately` root so `useAsyncList` matches the official root surface. No change to already-exported hook public APIs or consumer behavior.
+- Vue adaptation: returned `items` / `selectedKeys` / `filterText` / `isLoading` / `loadingState` / `error` / `sortDescriptor` are live getters over shallow state (same read style as other vue-stately hooks). `useAsyncList` `loadMore` gates on `loading` / `filtering` / missing cursor and lets the reducer abort duplicate in-flight `loadingMore` (matches official sync multi-`loadMore` behavior under Vue refs).
+
 Versions are `0.0.1`. Packages are not published to npm yet.
 
 ## Development
