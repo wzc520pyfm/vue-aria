@@ -43,7 +43,13 @@ export function useHasTabbableChild(
         hasTabbableChild.value = false
         return
       }
-      const walker = getFocusableTreeWalker(elRef.value as HTMLElement, {tabbable: true})
+      // Shared walker ignores opts.tabbable and still returns native controls
+      // with tabindex="-1" (matched via tag selectors). Filter here so the
+      // panel only drops its own tab stop when a sequential-focus child exists.
+      const walker = getFocusableTreeWalker(elRef.value as HTMLElement, {
+        tabbable: true,
+        accept: (node) => node.tabIndex >= 0,
+      })
       hasTabbableChild.value = !!walker.nextNode()
     }
 
@@ -54,7 +60,8 @@ export function useHasTabbableChild(
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ['tabIndex', 'disabled'],
+      // HTML attribute names are lowercase; include camelCase too for safety.
+      attributeFilter: ['tabindex', 'tabIndex', 'disabled'],
     })
 
     onCleanup(() => {

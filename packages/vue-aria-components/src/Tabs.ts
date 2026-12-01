@@ -204,19 +204,41 @@ function getComponentName(v: VNode): string | null {
   return t.name || t.__name || null
 }
 
-function resolveVNodesFromSlot(vnode: VNode): VNode[] {
+function resolveVNodesFromSlot(vnode: VNode, slotArgs?: Record<string, any>): VNode[] {
   const children = vnode.children
   if (typeof children === 'object' && children && !Array.isArray(children) && 'default' in (children as any)) {
     const fn = (children as any).default
     if (typeof fn !== 'function') return []
     try {
-      return flatten(fn({} as any) ?? [])
+      return flatten(fn(slotArgs ?? ({} as any)) ?? [])
     } catch {
       return []
     }
   }
   if (Array.isArray(children)) return flatten(children)
   return []
+}
+
+/** Normalize Vue Boolean / kebab props from a raw VNode props bag. */
+function readBooleanProp(props: Record<string, any>, camel: string, kebab: string): boolean {
+  const value = props[camel] !== undefined ? props[camel] : props[kebab]
+  if (value === undefined) return false
+  // Vue Boolean shorthand (`is-disabled` with no value) lands as `''`.
+  if (value === '' || value === true) return true
+  if (value === false) return false
+  return !!value
+}
+
+function expandItemsSlot(
+  children: any,
+  items: any[] | undefined,
+): VNode[] {
+  if (Array.isArray(items)) {
+    // Empty arrays must not invoke a per-item slot that destructures `{item}`.
+    if (items.length === 0) return []
+    return items.flatMap((item: any) => flatten((typeof children === 'function' ? children({item}) : children) ?? []))
+  }
+  return flatten(typeof children === 'function' ? (children() ?? []) : children)
 }
 
 /**
@@ -237,9 +259,27 @@ function buildTabCollection(
     const props: any = vnode.props || {}
 
     if (name === 'TabList') {
-      const childVNodes = resolveVNodesFromSlot(vnode)
+      // TabList may itself take `items` + a scoped `{item}` slot. Expand with
+      // the same items the render path uses so the keyboard delegate sees keys.
+      const listItems = props.items as any[] | undefined
+      const slotChildren = typeof vnode.children === 'object' && vnode.children && 'default' in (vnode.children as any)
+        ? ((vnode.children as any).default as any)
+        : (vnode.children as any)
+      void props.dependencies
+      const childVNodes = Array.isArray(listItems)
+        ? expandItemsSlot(slotChildren, listItems)
+        : resolveVNodesFromSlot(vnode)
       const sub = buildTabCollection(childVNodes, path, true)
-      // Rebuild TabList with injected Tab ids while preserving other children.
+      nodes.push(...sub.nodes)
+
+      // When `items` drives rendering, TabList wraps Collection itself — leave
+      // the scoped slot untouched so Collection can call it with `{item}`.
+      if (Array.isArray(listItems)) {
+        rendered.push(cloneVNode(vnode, {}, true))
+        continue
+      }
+
+      // Static TabList: rebuild with injected Tab ids while preserving children.
       const tabListChildren = injectTabIds(childVNodes, path)
       const tabListVnode = cloneVNode(vnode, {}, true)
       const children = vnode.children
@@ -255,7 +295,6 @@ function buildTabCollection(
       } else {
         ;(tabListVnode as any).children = tabListChildren
       }
-      nodes.push(...sub.nodes)
       rendered.push(tabListVnode)
       continue
     }
@@ -266,9 +305,8 @@ function buildTabCollection(
         : (vnode.children as any)
       const items = props.items as any[] | undefined
       void props.dependencies
-      const childVNodes = items && Array.isArray(items) && items.length > 0
-        ? items.flatMap((item: any) => flatten(((children as any)?.({item})) ?? []))
-        : flatten(typeof children === 'function' ? ((children as any)() ?? []) : children)
+      // Any array-valued items (including []) uses the per-item path.
+      const childVNodes = expandItemsSlot(children, items)
       const sub = buildTabCollection(childVNodes, path, true)
       nodes.push(...sub.nodes)
       rendered.push(cloneVNode(vnode, {}, true))
@@ -280,6 +318,7 @@ function buildTabCollection(
       const resolvedKey = key ?? genKey('item', ...path, index)
       const itemVNode = key ? vnode : cloneVNode(vnode, {id: resolvedKey})
       rendered.push(itemVNode)
+      const isDisabled = readBooleanProp(props, 'isDisabled', 'is-disabled')
       nodes.push({
         key: resolvedKey,
         parentKey: null,
@@ -287,7 +326,7 @@ function buildTabCollection(
         value: props.value ?? {key: resolvedKey},
         props: {
           ...props,
-          isDisabled: !!props.isDisabled,
+          isDisabled,
           href: props.href,
           target: props.target,
           rel: props.rel,
@@ -297,7 +336,7 @@ function buildTabCollection(
         level: 0,
         hasChildNodes: false,
         textValue: props.textValue || getTextContent(flatten(resolveVNodesFromSlot(vnode))),
-        'aria-label': props['aria-label'],
+        'aria-label': props['aria-label'] ?? props.ariaLabel,
       })
       continue
     }
@@ -586,14 +625,17 @@ export const TabList = defineComponent({
         ? 'manual'
         : 'automatic'
 
+    const aria = (name: 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-details') =>
+      readAriaProp(props, attrs as Record<string, any>, null, name)
+
     const {tabListProps} = useTabList(
       {
         orientation,
         keyboardActivation,
-        'aria-label': () => props['aria-label'] ?? (attrs as any)['aria-label'],
-        'aria-labelledby': () => props['aria-labelledby'] ?? (attrs as any)['aria-labelledby'],
-        'aria-describedby': () => props['aria-describedby'] ?? (attrs as any)['aria-describedby'],
-        'aria-details': () => props['aria-details'] ?? (attrs as any)['aria-details'],
+        'aria-label': () => aria('aria-label'),
+        'aria-labelledby': () => aria('aria-labelledby'),
+        'aria-describedby': () => aria('aria-describedby'),
+        'aria-details': () => aria('aria-details'),
       },
       state,
       rootEl,
@@ -640,6 +682,21 @@ export const TabList = defineComponent({
       )
       // User-supplied id on TabList is not the DOM id (collection / labeling uses generated ids).
       delete bag.id
+      // Materialize orientation as a plain value so Vue's prop patch sees the change
+      // when Tabs flips horizontal ↔ vertical (live getters on both VNodes look equal).
+      bag['aria-orientation'] = orientation()
+      const label = aria('aria-label')
+      const labelledby = aria('aria-labelledby')
+      const describedby = aria('aria-describedby')
+      const details = aria('aria-details')
+      if (label != null) bag['aria-label'] = label
+      else delete bag['aria-label']
+      if (labelledby != null) bag['aria-labelledby'] = labelledby
+      else delete bag['aria-labelledby']
+      if (describedby != null) bag['aria-describedby'] = describedby
+      else delete bag['aria-describedby']
+      if (details != null) bag['aria-details'] = details
+      else delete bag['aria-details']
 
       const children = props.items
         ? h(Collection, {items: props.items, dependencies: props.dependencies}, slots)
@@ -689,45 +746,11 @@ export const Tab = defineComponent({
     }
     const itemRef = ref<HTMLElement | null>(null)
     const itemKey = computed(() => props.id as Key)
+    const aria = (name: 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-details') =>
+      readAriaProp(props, attrs as Record<string, any>, null, name)
 
-    const {
-      tabProps,
-      isSelected,
-      isDisabled,
-      isPressed,
-      isFocused,
-      isFocusVisible,
-    } = useTab(
-      {
-        key: itemKey,
-        isDisabled: () => props.isDisabled,
-        shouldSelectOnPressUp: () => props.shouldSelectOnPressUp,
-        'aria-label': () => props['aria-label'] as any,
-        'aria-labelledby': () => props['aria-labelledby'] as any,
-        'aria-describedby': () => props['aria-describedby'] as any,
-        'aria-details': () => props['aria-details'] as any,
-      },
-      state,
-      itemRef,
-    )
-
-    const {hoverProps, isHovered} = useHover({
-      isDisabled: () => isDisabled.value,
-      onHoverStart: (e) => {
-        callDistinct([(attrs as any).onHoverStart, (attrs as any).onHoverstart], e)
-        emit('hoverstart', e)
-      },
-      onHoverEnd: (e) => {
-        callDistinct([(attrs as any).onHoverEnd, (attrs as any).onHoverend], e)
-        emit('hoverend', e)
-      },
-      onHoverChange: (v) => {
-        callDistinct([(attrs as any).onHoverChange, (attrs as any).onHoverchange], v)
-        emit('hoverchange', v)
-      },
-    })
-
-    // Forward press/focus emits from tabProps handlers by wrapping.
+    // Press callbacks must go through usePress options — VNode onPress* listeners
+    // are not DOM events and never fire from pointer handlers alone.
     const pressForward = {
       onPress: (e: any) => {
         callDistinct([(attrs as any).onPress], e)
@@ -751,8 +774,43 @@ export const Tab = defineComponent({
       },
     }
 
-    // Re-bind press through useTab's props: merge emit wrappers onto handlers.
-    // useTab already installed press handlers; chain via mergeProps order.
+    const {
+      tabProps,
+      isSelected,
+      isDisabled,
+      isPressed,
+      isFocused,
+      isFocusVisible,
+    } = useTab(
+      {
+        key: itemKey,
+        isDisabled: () => props.isDisabled,
+        shouldSelectOnPressUp: () => props.shouldSelectOnPressUp,
+        'aria-label': () => aria('aria-label') as any,
+        'aria-labelledby': () => aria('aria-labelledby') as any,
+        'aria-describedby': () => aria('aria-describedby') as any,
+        'aria-details': () => aria('aria-details') as any,
+        ...pressForward,
+      },
+      state,
+      itemRef,
+    )
+
+    const {hoverProps, isHovered} = useHover({
+      isDisabled: () => isDisabled.value,
+      onHoverStart: (e) => {
+        callDistinct([(attrs as any).onHoverStart, (attrs as any).onHoverstart], e)
+        emit('hoverstart', e)
+      },
+      onHoverEnd: (e) => {
+        callDistinct([(attrs as any).onHoverEnd, (attrs as any).onHoverend], e)
+        emit('hoverend', e)
+      },
+      onHoverChange: (v) => {
+        callDistinct([(attrs as any).onHoverChange, (attrs as any).onHoverchange], v)
+        emit('hoverchange', v)
+      },
+    })
 
     watchEffect(() => {
       if (isFocused.value && itemRef.value && document.activeElement !== itemRef.value) {
@@ -814,19 +872,16 @@ export const Tab = defineComponent({
         tabProps,
         hoverProps,
         {
-          onPress: pressForward.onPress,
-          onPressStart: pressForward.onPressStart,
-          onPressEnd: pressForward.onPressEnd,
-          onPressUp: pressForward.onPressUp,
-          onPressChange: pressForward.onPressChange,
           onFocus: (e: FocusEvent) => {
             callDistinct([(attrs as any).onFocus], e)
             emit('focus', e)
+            emit('focuschange', true)
             tabProps.onFocus?.(e)
           },
           onBlur: (e: FocusEvent) => {
             callDistinct([(attrs as any).onBlur], e)
             emit('blur', e)
+            emit('focuschange', false)
             tabProps.onBlur?.(e)
           },
         },
@@ -883,14 +938,17 @@ export const TabPanels = defineComponent({
     onUpdated(() => assignRef(externalRef(), rootEl.value))
     onUnmounted(() => assignRef(externalRef(), null))
 
+    const aria = (name: 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-details') =>
+      readAriaProp(props, attrs as Record<string, any>, null, name)
+
     return () => {
       const className = props.className ?? (attrs as any).className ?? (attrs as any).class
       const bag = bindDom({
         ...domFrom(attrs as any),
         class: className ?? 'react-aria-TabPanels',
         style: props.style ?? (attrs as any).style,
-        'aria-label': props['aria-label'] ?? (attrs as any)['aria-label'],
-        'aria-labelledby': props['aria-labelledby'] ?? (attrs as any)['aria-labelledby'],
+        'aria-label': aria('aria-label'),
+        'aria-labelledby': aria('aria-labelledby'),
         ref: (el: any) => { rootEl.value = el as HTMLElement },
       })
       delete bag.id
@@ -925,13 +983,16 @@ export const TabPanel = defineComponent({
     const panelRef = ref<HTMLElement | null>(null)
     const instance = getCurrentInstance()
 
+    const aria = (name: 'aria-label' | 'aria-labelledby' | 'aria-describedby' | 'aria-details') =>
+      readAriaProp(props, attrs as Record<string, any>, null, name)
+
     const {tabPanelProps} = useTabPanel(
       {
         id: () => props.id,
-        'aria-label': () => props['aria-label'] as any,
-        'aria-labelledby': () => props['aria-labelledby'] as any,
-        'aria-describedby': () => props['aria-describedby'] as any,
-        'aria-details': () => props['aria-details'] as any,
+        'aria-label': () => aria('aria-label') as any,
+        'aria-labelledby': () => aria('aria-labelledby') as any,
+        'aria-describedby': () => aria('aria-describedby') as any,
+        'aria-details': () => aria('aria-details') as any,
       },
       state,
       panelRef,

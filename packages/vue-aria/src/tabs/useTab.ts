@@ -14,13 +14,13 @@
 import {computed, toValue, type MaybeRefOrGetter, type Ref} from 'vue'
 import type {Key} from 'vue-stately/useListState'
 import type {TabListState} from 'vue-stately/useTabListState'
-import {usePress} from '../interactions/press'
+import {usePress, type PressEvent, type PressEvents} from '../interactions/press'
 import {useFocus} from '../interactions/useFocus'
 import {useFocusVisible} from '../interactions/focusVisible'
 import {mergeProps} from '../utils/mergeProps'
 import {generateId} from './utils'
 
-export interface AriaTabProps {
+export interface AriaTabProps extends PressEvents {
   /** The key of the tab. */
   key: MaybeRefOrGetter<Key>
   /** Whether the tab should be disabled. */
@@ -93,29 +93,36 @@ export function useTab<T>(
 
   const {pressProps, isPressed} = usePress({
     isDisabled,
-    onPressStart: (e) => {
+    onPressStart: (e: PressEvent) => {
+      props.onPressStart?.(e)
       if (e.pointerType === 'keyboard') {
+        onSelect()
+      } else if (e.pointerType === 'mouse' && !shouldSelectOnPressUp.value) {
+        // Official useSelectableItem: select on mouse down when not press-up.
         onSelect()
       } else if (e.pointerType !== 'virtual') {
         manager.setFocusedKey(key.value)
       }
     },
-    onPress: (e) => {
+    onPress: (e: PressEvent) => {
+      props.onPress?.(e)
       if (e.pointerType === 'keyboard') return
       if (e.pointerType === 'touch' || e.pointerType === 'pen' || e.pointerType === 'virtual') {
         onSelect()
-        return
       }
-      // Mouse: when shouldSelectOnPressUp is false, select on press completion.
-      // When true, wait for onPressUp (native-link-like timing).
-      if (e.pointerType === 'mouse' && !shouldSelectOnPressUp.value) {
-        onSelect()
-      }
+      // Mouse selection already handled on pressStart (press-down) or pressUp.
     },
-    onPressUp: (e) => {
+    onPressUp: (e: PressEvent) => {
+      props.onPressUp?.(e)
       if (e.pointerType === 'mouse' && shouldSelectOnPressUp.value) {
         onSelect()
       }
+    },
+    onPressEnd: (e: PressEvent) => {
+      props.onPressEnd?.(e)
+    },
+    onPressChange: (pressed: boolean) => {
+      props.onPressChange?.(pressed)
     },
   })
 

@@ -106,4 +106,29 @@ describe('useTabListState', () => {
     const state = mountState({collection, isDisabled: () => true})
     expect(state.isDisabled).toBe(true)
   })
+
+  it('keeps controlled selectedKey live through getter props (no spread snapshot)', async () => {
+    const selectedKey = ref<Key | null>('a')
+    const collection = new ListCollection(nodes(['a', 'b']))
+    const Comp = defineComponent({
+      setup() {
+        const state = useTabListState({
+          collection,
+          get selectedKey() {
+            return selectedKey.value
+          },
+        })
+        return {state}
+      },
+      render() {
+        return h('div')
+      },
+    })
+    const w = mount(Comp)
+    const state = (w.vm as any).state
+    expect(state.selectedKey).toBe('a')
+    selectedKey.value = 'b'
+    await nextTick()
+    expect(state.selectedKey).toBe('b')
+  })
 })
