@@ -310,8 +310,13 @@ export class SelectionManager {
     return true
   }
 
-  isLink(_key: Key): boolean { return false }
-  getItemProps(_key: Key): any { return undefined }
+  isLink(key: Key): boolean {
+    return !!this.collection.getItem(key)?.props?.href
+  }
+
+  getItemProps(key: Key): any {
+    return this.collection.getItem(key)?.props
+  }
 
   withCollection(collection: Collection<unknown>) {
     return new SelectionManager(collection, this.state, {

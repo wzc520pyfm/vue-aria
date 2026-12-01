@@ -340,6 +340,11 @@ describe('vue-aria main entry', () => {
       'Tabs',
       'TabList',
       'TabPanel',
+      'TabPanels',
+      'TabsKeyboardDelegate',
+      'tabsIds',
+      'generateId',
+      'useHasTabbableChild',
       'Link',
       'Breadcrumbs',
       'useMove',
@@ -351,6 +356,13 @@ describe('vue-aria main entry', () => {
     for (const name of vueAriaAbsent) {
       expect(vueAriaRoot as Record<string, unknown>, name).not.toHaveProperty(name)
     }
+
+    // Tabs hooks are public on vue-aria; components stay on vue-aria-components.
+    expect(vueAriaRoot).toHaveProperty('useTabList')
+    expect(vueAriaRoot).toHaveProperty('useTab')
+    expect(vueAriaRoot).toHaveProperty('useTabPanel')
+    expect(vueStatelyRoot).toHaveProperty('useTabListState')
+    expect(vueStatelyRoot).toHaveProperty('useSingleSelectListState')
 
     const vueStatelyAbsent = ['useToggle', 'useFormValidationState', 'useEvent']
     for (const name of vueStatelyAbsent) {
@@ -384,9 +396,12 @@ describe('vue-aria main entry', () => {
       'useToggleButtonGroup',
       'useToggleButtonGroupItem',
       'useToggleGroupState',
-      'Tabs',
-      'TabList',
-      'TabPanel',
+      'useTabList',
+      'useTab',
+      'useTabPanel',
+      'TabsKeyboardDelegate',
+      'SelectionIndicator',
+      'SharedElementTransition',
       'Link',
       'Breadcrumbs',
       'useMove',
@@ -400,5 +415,14 @@ describe('vue-aria main entry', () => {
     for (const name of componentsAbsent) {
       expect(vueAriaComponentsRoot as Record<string, unknown>, name).not.toHaveProperty(name)
     }
+
+    expect(vueAriaComponentsRoot).toHaveProperty('Tabs')
+    expect(vueAriaComponentsRoot).toHaveProperty('TabList')
+    expect(vueAriaComponentsRoot).toHaveProperty('Tab')
+    expect(vueAriaComponentsRoot).toHaveProperty('TabPanel')
+    expect(vueAriaComponentsRoot).toHaveProperty('TabPanels')
+    expect(vueAriaComponentsRoot).toHaveProperty('TabsContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('TabListStateContext')
   })
 })
+
