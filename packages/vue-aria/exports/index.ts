@@ -157,8 +157,31 @@ export type {LocalizedStringFormatter} from '@internationalized/string'
 export {useVisuallyHidden, VisuallyHidden} from './VisuallyHidden'
 export type {VisuallyHiddenAria, VisuallyHiddenProps} from './VisuallyHidden'
 
-export {useCalendar, useCalendarGrid, useCalendarCell} from './useCalendar'
-export type {AriaCalendarProps, AriaCalendarGridProps, AriaCalendarCellProps, CalendarAria, CalendarGridAria, CalendarCellAria} from './useCalendar'
+export {
+  useCalendar,
+  useCalendarGrid,
+  useCalendarCell,
+  useCalendarMonthPicker,
+  useCalendarYearPicker,
+  useCalendarHeading,
+} from './useCalendar'
+export type {
+  AriaCalendarProps,
+  AriaCalendarGridProps,
+  AriaCalendarCellProps,
+  CalendarAria,
+  CalendarGridAria,
+  CalendarCellAria,
+  CalendarMonthPickerAria,
+  CalendarMonthPickerItem,
+  CalendarMonthPickerProps,
+  CalendarYearPickerAria,
+  CalendarYearPickerItem,
+  CalendarYearPickerProps,
+  CalendarYearPickerFormatOptions,
+  CalendarHeadingProps,
+  CalendarHeadingFormatOptions,
+} from './useCalendar'
 export type {CalendarProps, DateValue} from 'vue-stately/useCalendarState'
 
 export {useRangeCalendar} from './useRangeCalendar'

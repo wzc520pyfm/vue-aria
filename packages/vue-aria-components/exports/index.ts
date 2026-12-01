@@ -73,9 +73,30 @@ export type {LabelProps} from './Label'
 export {I18nProvider, useLocale, isRTL} from './I18nProvider'
 export type {I18nProviderProps, Locale} from './I18nProvider'
 
-export {Calendar, CalendarGrid, CalendarGridHeader, CalendarGridBody, CalendarHeaderCell, CalendarCell, CalendarContext, CalendarStateContext} from './Calendar'
-export type {CalendarProps, CalendarRenderProps, CalendarGridProps, CalendarCellProps} from './Calendar'
+export {
+  Calendar,
+  CalendarGrid,
+  CalendarGridHeader,
+  CalendarGridBody,
+  CalendarHeaderCell,
+  CalendarCell,
+  CalendarContext,
+  CalendarStateContext,
+  CalendarMonthPicker,
+  CalendarYearPicker,
+  CalendarHeading,
+} from './Calendar'
+export type {
+  CalendarProps,
+  CalendarRenderProps,
+  CalendarGridProps,
+  CalendarCellProps,
+  CalendarMonthPickerProps,
+  CalendarYearPickerProps,
+  CalendarHeadingProps,
+} from './Calendar'
 export type {DateValue, CalendarState, CalendarSelectionMode} from 'vue-stately/useCalendarState'
+export type {CalendarMonthPickerAria, CalendarYearPickerAria} from 'vue-aria/useCalendar'
 
 export {RangeCalendar, RangeCalendarContext, RangeCalendarStateContext} from './RangeCalendar'
 export type {RangeCalendarProps, RangeCalendarRenderProps} from './RangeCalendar'
