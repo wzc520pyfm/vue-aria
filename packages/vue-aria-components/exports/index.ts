@@ -17,7 +17,8 @@
  * `ProgressBar` / `ProgressBarContext` and `Meter` / `MeterContext`.
  * The Toolbar slice adds `Toolbar` / `ToolbarContext`.
  * The ToggleButton slice adds `ToggleButton`, `ToggleButtonGroup`, and their
- * contexts. `SelectionIndicator` is not exported.
+ * contexts. The Tabs slice adds `Tabs` / `TabList` / `Tab` / `TabPanel` /
+ * `TabPanels` and their contexts. `SelectionIndicator` is not exported.
  * Sheet, Form, and FieldError remain deferred.
  */
 export {Button} from './Button'
@@ -228,3 +229,25 @@ export {ToggleButtonGroup, ToggleButtonGroupContext, ToggleGroupStateContext} fr
 export type {ToggleButtonGroupProps, ToggleButtonGroupRenderProps} from './ToggleButtonGroup'
 export type {ToggleGroupState} from 'vue-stately/useToggleGroupState'
 export type {Key} from 'vue-stately/useListState'
+
+export {
+  Tabs,
+  TabList,
+  TabPanels,
+  TabPanel,
+  Tab,
+  TabsContext,
+  TabListStateContext,
+} from './Tabs'
+export type {
+  TabsProps,
+  TabsRenderProps,
+  TabListProps,
+  TabListRenderProps,
+  TabPanelsProps,
+  TabPanelProps,
+  TabPanelRenderProps,
+  TabProps,
+  TabRenderProps,
+} from './Tabs'
+export type {TabListState} from 'vue-stately/useTabListState'

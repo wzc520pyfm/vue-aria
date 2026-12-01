@@ -1,7 +1,8 @@
 /**
- * Imports the built package root and the built Toolbar, ToggleButton, and
- * ToggleButtonGroup entries from one clean `pnpm build`. Vitest aliases point
- * at source, so this runs in a separate Node process against `dist/*.js`.
+ * Imports the built package root and the built Toolbar, ToggleButton,
+ * ToggleButtonGroup, and Tabs entries from one clean `pnpm build`. Vitest
+ * aliases point at source, so this runs in a separate Node process against
+ * `dist/*.js`.
  */
 import {describe, expect, it} from 'vitest'
 
@@ -35,12 +36,14 @@ const root = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/i
 const sub = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Toolbar.js').href
 const {createApp, h, nextTick, provide} = await import('vue')
 const rootMod = await import(root)
-const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton} = rootMod
+const {DEFAULT_SLOT, ToggleButtonContext, ToggleGroupStateContext, ToggleButton: RootButton, TabsContext, TabListStateContext} = rootMod
 const {Toolbar, ToolbarContext} = await import(sub)
 const buttonEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButton.js').href
 const groupEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/ToggleButtonGroup.js').href
+const tabsEntry = pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/Tabs.js').href
 const buttonMod = await import(buttonEntry)
 const groupMod = await import(groupEntry)
+const tabsMod = await import(tabsEntry)
 let message = ''
 const host = document.createElement('div')
 document.body.appendChild(host)
@@ -121,6 +124,36 @@ const choice = pickHost.querySelector('button')
 choice.click()
 await nextTick()
 const choices = [...pickHost.querySelectorAll('button')]
+const tabsHost = document.createElement('div')
+document.body.appendChild(tabsHost)
+createApp({
+  setup() {
+    return () => h(tabsMod.Tabs, {'aria-label': 'Bundle'}, () => [
+      h(tabsMod.TabList, {}, () => [
+        h(tabsMod.Tab, {id: 'a'}, () => 'A'),
+        h(tabsMod.Tab, {id: 'b'}, () => 'B'),
+      ]),
+      h(tabsMod.TabPanel, {id: 'a'}, () => 'PA'),
+      h(tabsMod.TabPanel, {id: 'b'}, () => 'PB'),
+    ])
+  },
+}).mount(tabsHost)
+await nextTick()
+const tabsList = tabsHost.querySelector('[role="tablist"]')
+const tabsSelected = tabsHost.querySelector('[aria-selected="true"]')
+const crossHost = document.createElement('div')
+document.body.appendChild(crossHost)
+createApp({
+  setup() {
+    provide(TabsContext, {orientation: 'vertical', 'aria-label': 'From root ctx'})
+    return () => h(tabsMod.Tabs, {}, () => [
+      h(tabsMod.TabList, {}, () => [h(tabsMod.Tab, {id: 'x'}, () => 'X')]),
+      h(tabsMod.TabPanel, {id: 'x'}, () => 'PX'),
+    ])
+  },
+}).mount(crossHost)
+await nextTick()
+const crossList = crossHost.querySelector('[role="tablist"]')
 console.log(JSON.stringify({
   ariaLabel: el && el.getAttribute('aria-label'),
   orientation: el && el.getAttribute('aria-orientation'),
@@ -142,6 +175,14 @@ console.log(JSON.stringify({
   groupHasA: !!(groupState && groupState.selectedKeys.has('a')),
   buttonSelected: !!(buttonState && buttonState.isSelected),
   sameSelectionObject: !!(groupState && buttonState && groupState.selectedKeys === buttonState),
+  tabsRole: tabsList && tabsList.getAttribute('role'),
+  tabsSelected: tabsSelected && tabsSelected.textContent,
+  tabsCtxSame: TabsContext === tabsMod.TabsContext,
+  tabsStateSame: TabListStateContext === tabsMod.TabListStateContext,
+  tabsOmitsIndicator: tabsMod.SelectionIndicator === undefined,
+  tabsOmitsDefaultSlot: tabsMod.DEFAULT_SLOT === undefined,
+  tabsCrossOrientation: crossList && crossList.getAttribute('aria-orientation'),
+  rootExportsTabPanels: rootMod.TabPanels != null,
 }))
 `
 
@@ -177,6 +218,14 @@ describe('built vue-aria-components entries', () => {
       groupHasA: boolean
       buttonSelected: boolean
       sameSelectionObject: boolean
+      tabsRole: string | null
+      tabsSelected: string | null
+      tabsCtxSame: boolean
+      tabsStateSame: boolean
+      tabsOmitsIndicator: boolean
+      tabsOmitsDefaultSlot: boolean
+      tabsCrossOrientation: string | null
+      rootExportsTabPanels: boolean
     }
     expect(result.error).toBe('')
     expect(result.ariaLabel).toBe('From default')
@@ -198,5 +247,13 @@ describe('built vue-aria-components entries', () => {
     expect(result.groupHasA).toBe(true)
     expect(result.buttonSelected).toBe(true)
     expect(result.sameSelectionObject).toBe(false)
+    expect(result.tabsRole).toBe('tablist')
+    expect(result.tabsSelected).toContain('A')
+    expect(result.tabsCtxSame).toBe(true)
+    expect(result.tabsStateSame).toBe(true)
+    expect(result.tabsOmitsIndicator).toBe(true)
+    expect(result.tabsOmitsDefaultSlot).toBe(true)
+    expect(result.tabsCrossOrientation).toBe('vertical')
+    expect(result.rootExportsTabPanels).toBe(true)
   }, 180000)
 })

@@ -11,7 +11,8 @@
  * and the ProgressBar / Meter hooks (`useProgressBar`, `useMeter`),
  * and the Toolbar hook (`useToolbar`),
  * and the ToggleButton hooks (`useToggleButton`, `useToggleButtonGroup`,
- * `useToggleButtonGroupItem`)
+ * `useToggleButtonGroupItem`),
+ * and the Tabs hooks (`useTabList`, `useTab`, `useTabPanel`)
  * on top of the interaction hooks and Hero UI Vue behavior contract.
  */
 export {usePress} from './usePress'
@@ -229,3 +230,14 @@ export type {
   AriaToggleButtonGroupItemProps,
   AriaToggleButtonGroupItemOptions,
 } from './useToggleButtonGroup'
+
+export {useTab, useTabList, useTabPanel} from './useTabList'
+export type {
+  AriaTabProps,
+  TabAria,
+  AriaTabListProps,
+  AriaTabListOptions,
+  TabListAria,
+  AriaTabPanelProps,
+  TabPanelAria,
+} from './useTabList'

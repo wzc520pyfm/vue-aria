@@ -7,8 +7,9 @@
  * RangeCalendar, Date/Time Field, DatePicker, DateRangePicker, NumberField,
  * SearchField state, the Checkbox / Radio / Switch toggle state slice, and
  * the Disclosure slice (`useDisclosureState`, `useDisclosureGroupState`), and
- * the Slider slice (`useSliderState`) on top of the interaction hooks and
- * Hero UI Vue behavior contract.
+ * the Slider slice (`useSliderState`), and the Tabs state slice
+ * (`useSingleSelectListState`, `useTabListState`) on top of the interaction
+ * hooks and Hero UI Vue behavior contract.
  */
 export {useOverlayTriggerState} from './useOverlayTriggerState'
 export type {
@@ -47,6 +48,12 @@ export {ListCollection} from './ListCollection'
 export {useListState} from './useListState'
 export type {ListProps, ListState} from './useListState'
 export type {Collection, CollectionNode, Key} from './useListState'
+
+export {useSingleSelectListState} from './useSingleSelectListState'
+export type {SingleSelectListProps, SingleSelectListState} from './useSingleSelectListState'
+
+export {useTabListState} from './useTabListState'
+export type {TabListProps, TabListStateOptions, TabListState} from './useTabListState'
 
 export {useSelectState} from './useSelectState'
 export type {SelectProps, SelectState, SelectStateOptions, ValueType, ChangeValueType} from './useSelectState'
