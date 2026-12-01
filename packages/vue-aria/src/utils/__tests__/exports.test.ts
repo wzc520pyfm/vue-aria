@@ -381,13 +381,21 @@ describe('vue-aria main entry', () => {
     expect(vueAriaRoot).toHaveProperty('useLink')
     expect(vueAriaRoot).toHaveProperty('useBreadcrumbs')
     expect(vueAriaRoot).toHaveProperty('useBreadcrumbItem')
+    expect(vueAriaRoot).toHaveProperty('useCollator')
+    expect(vueAriaRoot).toHaveProperty('useListFormatter')
+    expect(vueAriaRoot).not.toHaveProperty('CollatorOptions')
+    expect(vueAriaRoot).not.toHaveProperty('ListFormatterOptions')
     expect(vueAriaRoot).not.toHaveProperty('hookData')
     expect(vueAriaRoot).not.toHaveProperty('useFocusable')
     expect(vueAriaRoot).not.toHaveProperty('useFocusRing')
     expect(vueAriaRoot).not.toHaveProperty('RouterProvider')
     expect(vueStatelyRoot).toHaveProperty('useTabListState')
     expect(vueStatelyRoot).toHaveProperty('useSingleSelectListState')
+    expect(vueStatelyRoot).not.toHaveProperty('useCollator')
+    expect(vueStatelyRoot).not.toHaveProperty('useListFormatter')
     expect(vueStatelyRoot).not.toHaveProperty('UNSTABLE_useFilteredListState')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('useCollator')
+    expect(vueAriaComponentsRoot).not.toHaveProperty('useListFormatter')
 
     const vueStatelyAbsent = ['useToggle', 'useFormValidationState', 'useEvent']
     for (const name of vueStatelyAbsent) {

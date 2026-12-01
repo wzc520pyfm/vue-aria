@@ -176,7 +176,7 @@ This Tabs slice is not complete RAC parity. Intentional omissions (not faked):
 - Newly publicizing `useEvent`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, or `RouterProvider` (not done)
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
 
-Form, `FieldError`, a public `useEvent`, the remaining i18n formatters/packs and SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. Link and Breadcrumbs remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred. Calendar heading / month / year pickers are covered in the Calendar heading slice below.
+Form, `FieldError`, a public `useEvent`, SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. Link and Breadcrumbs remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred. Calendar heading / month / year pickers are covered in the Calendar heading slice below. Official i18n formatter hooks (`useCollator` / `useListFormatter`) are covered in the i18n formatter hooks slice below.
 
 This GridList selection and keyboard-navigation slice adds:
 
@@ -294,6 +294,23 @@ Forced deviations / private supplements (public API of already-exported hooks un
 
 - `SortDescriptor` / `SortDirection` are defined in the existing `packages/vue-stately/src/collections/types.ts` shared types file (official pulls them from `@react-types/shared`) and exported from the `vue-stately` root so `useAsyncList` matches the official root surface. No change to already-exported hook public APIs or consumer behavior.
 - Vue adaptation: returned `items` / `selectedKeys` / `filterText` / `isLoading` / `loadingState` / `error` / `sortDescriptor` are live getters over shallow state (same read style as other vue-stately hooks). `useAsyncList` `loadMore` gates on `loading` / `filtering` / missing cursor and lets the reducer abort duplicate in-flight `loadingMore` (matches official sync multi-`loadMore` behavior under Vue refs).
+
+This i18n formatter hooks core slice adds:
+
+- `vue-aria`: `useCollator` and `useListFormatter` from the package root and from official subpaths `vue-aria/useCollator` and `vue-aria/useListFormatter`. Official barrels export only these two functions — no invented `CollatorOptions` / `ListFormatterOptions` type aliases from the root or as subpaths. Option arguments may accept `MaybeRefOrGetter`, following existing `useDateFormatter` / `useNumberFormatter`.
+- Not added to `vue-stately` or `vue-aria-components` (official `react-stately` and RAC roots also do not export them).
+- No new RAC visual component and no rewrite of already-landed `useFilter` / field / collection components. `useFilter` keeps its private `getCollator` cache unchanged.
+
+Scope: official i18n formatter hooks core (`useCollator` / `useListFormatter`) — the remaining public product of the already-landed i18n family (`I18nProvider` / `useLocale` / `useDateFormatter` / `useNumberFormatter` / `useFilter`). Not a RAC visual component and not a rewrite of landed field or collection components.
+
+This i18n formatter hooks slice is not complete RAC or full react-aria i18n / interaction parity. Intentional omissions (not faked):
+
+- This slice is official i18n formatter hooks core (`useCollator` / `useListFormatter`), not a RAC visual component, and not a rewrite of already-landed `useFilter` / field / collection components
+- Vue adaptation: return a live formatter view (re-read `useLocale().locale` and options at `compare` / `format` / `resolvedOptions`) so `I18nProvider` locale switches are tracked; official return types remain `Intl.Collator` / `Intl.ListFormat`
+- Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`
+- Intentionally omitted: `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `RouterProvider`, `Form`, `FieldError`
+- Still deferred after this slice: Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger, PreviewTrigger, `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first)
 
 Versions are `0.0.1`. Packages are not published to npm yet.
 
