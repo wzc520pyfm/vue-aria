@@ -87,7 +87,7 @@ This DateRangePicker slice adds the two-value `DateRangePicker` (date and date+t
 - `vue-aria`: `useDateRangePicker`
 - `vue-aria-components`: `DateRangePicker`, `DateRangePickerContext`, `DateRangePickerStateContext`; reuses `DateField` / `DateInput` / `DateSegment` / `Group` / `Button` / `Popover` / `Dialog` / `RangeCalendar` / `Label` / `Text`
 
-Scope: DateRangePicker only (date and date+time). Two standalone `DateInput slot="start"` / `slot="end"` resolve the start/end field contexts provided by the picker (the flat DateField context is kept for the single-value `DatePicker`); hidden inputs carry `startName` / `endName` and the popover is anchored to the group while focus restores to the trigger button on close; `shouldCloseOnSelect` accepts a boolean, getter, ref, or callback and is re-read on every selection; closing the popover with a complete range and `hasTime` commits a placeholder time; `isDateUnavailable(date, anchorDate)` receives the live anchor date on every call and `allowsNonContiguousRanges` flows to the calendar; reversed ranges surface `rangeReversed` and start/end validation errors are merged. Form, `FieldError`, calendar month/year pickers, heading components, and a public `useEvent` remain deferred and are not exported.
+Scope: DateRangePicker only (date and date+time). Two standalone `DateInput slot="start"` / `slot="end"` resolve the start/end field contexts provided by the picker (the flat DateField context is kept for the single-value `DatePicker`); hidden inputs carry `startName` / `endName` and the popover is anchored to the group while focus restores to the trigger button on close; `shouldCloseOnSelect` accepts a boolean, getter, ref, or callback and is re-read on every selection; closing the popover with a complete range and `hasTime` commits a placeholder time; `isDateUnavailable(date, anchorDate)` receives the live anchor date on every call and `allowsNonContiguousRanges` flows to the calendar; reversed ranges surface `rangeReversed` and start/end validation errors are merged. Form, `FieldError`, and a public `useEvent` remain deferred and are not exported. Calendar heading / month / year pickers are covered in the Calendar heading slice below.
 
 This NumberField slice adds:
 
@@ -176,7 +176,7 @@ This Tabs slice is not complete RAC parity. Intentional omissions (not faked):
 - Newly publicizing `useEvent`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, or `RouterProvider` (not done)
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
 
-Form, `FieldError`, calendar month/year pickers and heading components, a public `useEvent`, the remaining i18n formatters/packs and SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. Link and Breadcrumbs remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred.
+Form, `FieldError`, a public `useEvent`, the remaining i18n formatters/packs and SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. Link and Breadcrumbs remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred. Calendar heading / month / year pickers are covered in the Calendar heading slice below.
 
 This GridList selection and keyboard-navigation slice adds:
 
@@ -195,7 +195,7 @@ This GridList slice is not complete RAC parity. Intentional omissions (not faked
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
 - Newly publicizing `useEvent`, `useSelectableList`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, `useHasTabbableChild`, or `RouterProvider` (not done)
 
-Form, `FieldError`, calendar month/year pickers and heading, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, Table, Tree, Toast, Virtualizer, TokenField, and DnD remain deferred (Color is covered in the Color family core slice below).
+Form, `FieldError`, public `useEvent`, remaining i18n, Sheet, Storybook, Netlify, full Link / Breadcrumbs, SelectionIndicator / SharedElement, Table, Tree, Toast, Virtualizer, TokenField, and DnD remain deferred (Color is covered in the Color family core slice below; Calendar heading / month / year pickers are covered in the Calendar heading slice below).
 
 This TagGroup selection, keyboard-navigation, labeling, and remove/close core slice adds:
 
@@ -213,7 +213,7 @@ This TagGroup slice is not complete RAC parity. Intentional omissions (not faked
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning (same as GridList / Tabs)
 - No `TagSection`; no newly public `hookData`, `useEvent`, selectable helpers, `useFocusRing`, `useLink`, `useHasTabbableChild`, announcement helpers, or `RouterProvider`
 
-Later slices still deferred (do not start in this PR): Autocomplete, Form / FieldError, calendar heading/month-year, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement.
+Later slices still deferred (do not start in this PR): Autocomplete, Form / FieldError, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full Link / Breadcrumbs, SelectionIndicator / SharedElement. Calendar heading / month / year pickers are covered in the Calendar heading slice below.
 
 This Color family core slice adds:
 
@@ -250,7 +250,28 @@ This Link / Breadcrumbs slice is not complete RAC parity. Intentional omissions 
 - Do not newly publicize `useFocusRing`, `useFocusable`, `useEvent`, `openSyntheticLink`, `filterDOMProps`, `useMove`, or `RouterProvider`
 - Do not rewrite Button's public API, and do not rewrite Button as a link in this slice
 
-Deferred (do not start in this PR): Autocomplete, Form / FieldError backfill, calendar heading / month-year pickers, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger.
+Deferred after Link / Breadcrumbs (do not start in that PR): Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger. Calendar heading / month / year pickers are covered in the Calendar heading slice below.
+
+This Calendar heading / month / year pickers core slice adds:
+
+- `vue-aria`: `useCalendarHeading`, `useCalendarMonthPicker`, and `useCalendarYearPicker` from the package root and from both official entries `vue-aria/useCalendar` and `vue-aria/useRangeCalendar` (no dedicated `useCalendarHeading` / month / year picker subpaths). Types: `CalendarHeadingProps` / `CalendarHeadingFormatOptions` / `CalendarMonthPickerProps` / `CalendarMonthPickerAria` / `CalendarMonthPickerItem` / `CalendarYearPickerProps` / `CalendarYearPickerFormatOptions` / `CalendarYearPickerAria` / `CalendarYearPickerItem`. Reuses already-on-main `useDateFormatter`, `useLocale`, and existing calendar state (`visibleRange` / `visibleDuration` / `focusedDate` / `setFocusedDate` / `timeZone` / `minValue` / `maxValue`). Default month/year `aria-label` uses `Intl.DisplayNames`. No new calendar i18n JSON and no new `vue-stately` hook.
+- `vue-aria-components`: `CalendarHeading` / `CalendarMonthPicker` / `CalendarYearPicker` and corresponding Props (plus official-barrel re-exported `CalendarMonthPickerAria` / `CalendarYearPickerAria`) from the package root and from `vue-aria-components/Calendar` and `vue-aria-components/RangeCalendar`. Those Calendar / RangeCalendar barrels also re-export official-also-exported `Button` / `Heading` / `Text` (components unchanged). They do not re-export `Collection` / `ListBox` / `Select` / `DEFAULT_SLOT`.
+
+Scope: Calendar heading / month / year pickers core (formatted title, month and year jumping, usable in Calendar and RangeCalendar) — not full RAC Calendar parity, and not a DatePicker rewrite / heading animation / router integration. `CalendarHeading` composes the existing `Heading` with default class `react-aria-CalendarHeading`, supports `offset` / `format`, and works inside both Calendar and RangeCalendar. Month / year pickers officially provide only aria / items (`aria-label` / `value` / `onChange` / `items`) via scoped slots / render-props, with no built-in Select or ListBox UI; callers may compose existing Select / ListBox or a native `<select>`. Month picker lists each month of that year in the current calendar. Year picker defaults to `visibleYears=20` and clamps by `minValue` / `maxValue`. `onChange` calls `state.setFocusedDate`. Vue props use live getters; vnode prop bags are fresh plain objects. Boolean `data-*` still render `"true"` or are omitted; `data-rac` is not rendered.
+
+This Calendar heading slice is not complete RAC Calendar or DatePicker parity. Intentional omissions (not faked):
+
+- This slice is Calendar heading / month / year pickers core only — not full RAC Calendar parity, and not DatePicker / heading animation / router integration
+- Month / year pickers officially provide only aria / items, with no built-in Select or ListBox UI; callers may compose existing Select / ListBox
+- Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`
+- Intentionally omitted: `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
+- Intentionally omitted: official `dom.*` / `render` host replacement, `data-rac`, and dev-time missing accessible-name warnings (same as Slider / GridList / TagGroup / Color / Link)
+- Not newly public: `useFocusRing`, `useFocusable`, `useEvent`, `openSyntheticLink`, `filterDOMProps`, `useMove`, `RouterProvider`
+- Still deferred after this slice: Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger
+
+Forced deviations / Vue adaptations (public API unchanged vs official names; existing Calendar / RangeCalendar / Grid / Cell consumers unchanged):
+
+- `useCalendarHeading` returns a live string box (string coercion / `` `${title}` `` inside a render function) so Vue reactivity tracks `visibleRange` / `offset` / `format` without changing the official `string` return type. Month / year picker aria bags use live getters (same pattern as other vue-aria hooks).
 
 Versions are `0.0.1`. Packages are not published to npm yet.
 

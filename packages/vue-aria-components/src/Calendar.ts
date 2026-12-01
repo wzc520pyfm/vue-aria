@@ -1,9 +1,9 @@
 /*
- * Port of `react-aria-components@1.22.1` Calendar (single-calendar slice)
+ * Port of `react-aria-components@1.22.1` Calendar
  * (`packages/react-aria-components/src/Calendar.tsx` at
  * adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc),
- * adapted to Vue. Month/year pickers and CalendarHeading are intentionally
- * deferred in this slice. The RangeCalendar follows the official implementation
+ * adapted to Vue. Includes CalendarHeading / CalendarMonthPicker /
+ * CalendarYearPicker. The RangeCalendar follows the official implementation
  * and shares the Grid/Cell family.
  */
 
@@ -32,7 +32,17 @@ import {
 } from '@internationalized/date'
 import {useCalendarState, type CalendarSelectionMode, type CalendarState, type DateValue} from 'vue-stately/useCalendarState'
 import {useRangeCalendarState, type RangeCalendarState} from 'vue-stately/useRangeCalendarState'
-import {useCalendar} from 'vue-aria/useCalendar'
+import {
+  useCalendar,
+  useCalendarHeading,
+  useCalendarMonthPicker,
+  useCalendarYearPicker,
+  type CalendarHeadingProps as AriaCalendarHeadingProps,
+  type CalendarMonthPickerProps as AriaCalendarMonthPickerProps,
+  type CalendarMonthPickerAria,
+  type CalendarYearPickerProps as AriaCalendarYearPickerProps,
+  type CalendarYearPickerAria,
+} from 'vue-aria/useCalendar'
 import {useRangeCalendar} from 'vue-aria/useRangeCalendar'
 import {useCalendarGrid} from 'vue-aria/useCalendarGrid'
 import {useCalendarCell} from 'vue-aria/useCalendarCell'
@@ -40,6 +50,7 @@ import {useLocale} from 'vue-aria/I18nProvider'
 import {VisuallyHidden} from 'vue-aria/VisuallyHidden'
 import {mergeProps, useFocusVisible, useHover} from 'vue-aria'
 import {ButtonContextKey, HeadingContextKey, TextContextKey} from './context'
+import {Heading, type HeadingProps} from './Heading'
 
 export interface CalendarRenderProps<M extends CalendarSelectionMode = 'single'> {
   isDisabled: boolean
@@ -907,6 +918,130 @@ export const CalendarCell = defineComponent({
           slots.default ? slots.default(values) : formattedDate.value,
         ),
       ])
+    }
+  },
+})
+
+export interface CalendarYearPickerProps extends AriaCalendarYearPickerProps {}
+
+/**
+ * Render-prop / scoped-slot provider for a calendar year picker. Hands
+ * `aria-label` / `value` / `onChange` / `items` to children — does not draw
+ * Select or ListBox itself.
+ */
+export const CalendarYearPicker = defineComponent({
+  name: 'CalendarYearPicker',
+  inheritAttrs: false,
+  props: {
+    visibleYears: {type: Number, default: undefined},
+    format: {type: Object as PropType<AriaCalendarYearPickerProps['format']>, default: undefined},
+  },
+  setup(props, {slots}) {
+    const calendarState = inject(CalendarStateContext, null)
+    const rangeCalendarState = inject(RangeCalendarStateContext, null)
+    const state = (calendarState || rangeCalendarState)!
+    const aria = useCalendarYearPicker(
+      {
+        get visibleYears() {
+          return props.visibleYears
+        },
+        get format() {
+          return props.format as AriaCalendarYearPickerProps['format']
+        },
+      },
+      state,
+    )
+    return () => slots.default?.(aria as CalendarYearPickerAria) ?? null
+  },
+})
+
+export interface CalendarMonthPickerProps extends AriaCalendarMonthPickerProps {}
+
+/**
+ * Render-prop / scoped-slot provider for a calendar month picker. Hands
+ * `aria-label` / `value` / `onChange` / `items` to children — does not draw
+ * Select or ListBox itself.
+ */
+export const CalendarMonthPicker = defineComponent({
+  name: 'CalendarMonthPicker',
+  inheritAttrs: false,
+  props: {
+    format: {
+      type: String as PropType<'numeric' | '2-digit' | 'long' | 'short' | 'narrow'>,
+      default: undefined,
+    },
+  },
+  setup(props, {slots}) {
+    const calendarState = inject(CalendarStateContext, null)
+    const rangeCalendarState = inject(RangeCalendarStateContext, null)
+    const state = (calendarState || rangeCalendarState)!
+    const aria = useCalendarMonthPicker(
+      {
+        get format() {
+          return props.format
+        },
+      },
+      state,
+    )
+    return () => slots.default?.(aria as CalendarMonthPickerAria) ?? null
+  },
+})
+
+export interface CalendarHeadingProps extends AriaCalendarHeadingProps, HeadingProps {
+  /**
+   * The CSS class for the element.
+   *
+   * @default 'react-aria-CalendarHeading'
+   */
+  class?: any
+  className?: any
+}
+
+/**
+ * Formatted calendar title heading. Works inside both Calendar and RangeCalendar.
+ * Composes the existing `Heading` with default class `react-aria-CalendarHeading`.
+ */
+export const CalendarHeading = defineComponent({
+  name: 'CalendarHeading',
+  inheritAttrs: false,
+  props: {
+    offset: {type: Object as PropType<DateDuration>, default: undefined},
+    format: {type: Object as PropType<AriaCalendarHeadingProps['format']>, default: undefined},
+    level: {type: Number as PropType<1 | 2 | 3 | 4 | 5 | 6>, default: undefined},
+    slot: {type: String, default: undefined},
+    id: {type: String, default: undefined},
+  },
+  setup(props, {attrs}) {
+    const calendarState = inject(CalendarStateContext, null)
+    const rangeCalendarState = inject(RangeCalendarStateContext, null)
+    const state = (calendarState || rangeCalendarState)!
+    const title = useCalendarHeading(
+      {
+        get offset() {
+          return props.offset as AriaCalendarHeadingProps['offset']
+        },
+        get format() {
+          return props.format as AriaCalendarHeadingProps['format']
+        },
+      },
+      state,
+    )
+
+    return () => {
+      // Fresh plain bag for the vnode — never pass a reactive proxy as DOM props.
+      const className =
+        attrs.class !== undefined
+          ? attrs.class
+          : (attrs as any).className !== undefined
+            ? (attrs as any).className
+            : 'react-aria-CalendarHeading'
+      const headingProps: Record<string, any> = {
+        class: className,
+      }
+      if (props.level !== undefined) headingProps.level = props.level
+      if (props.slot !== undefined) headingProps.slot = props.slot
+      if (props.id !== undefined) headingProps.id = props.id
+      return h(Heading, mergeProps(attrs, headingProps), () => `${title}`)
     }
   },
 })
