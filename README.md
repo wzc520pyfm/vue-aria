@@ -176,7 +176,7 @@ This Tabs slice is not complete RAC parity. Intentional omissions (not faked):
 - Newly publicizing `useEvent`, `useSelectableCollection`, `useSelectableItem`, `useFocusRing`, `useLink`, or `RouterProvider` (not done)
 - Official `dom.*` / `render` prop DOM customization; `data-rac`; accessible-name development warning
 
-Form, `FieldError`, a public `useEvent`, SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. Link and Breadcrumbs remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred. Calendar heading / month / year pickers are covered in the Calendar heading slice below. Official i18n formatter hooks (`useCollator` / `useListFormatter`) are covered in the i18n formatter hooks slice below.
+Form, `FieldError`, a public `useEvent`, SSR I18nProvider, Sheet, Storybook, and Netlify remain deferred. SelectionIndicator, SharedElement, and SharedElementTransition remain deferred. Calendar heading / month / year pickers are covered in the Calendar heading slice below. Official i18n formatter hooks (`useCollator` / `useListFormatter`) are covered in the i18n formatter hooks slice below.
 
 This GridList selection and keyboard-navigation slice adds:
 
@@ -310,7 +310,7 @@ This i18n formatter hooks slice is not complete RAC or full react-aria i18n / in
 - Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`
 - Intentionally omitted: `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
 - Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `RouterProvider`, `Form`, `FieldError`
-- Still deferred after this slice: Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger, PreviewTrigger, `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first)
+- Still deferred after this slice: Autocomplete, Form / FieldError backfill, Table, Tree, Toast, DnD, Virtualizer, TokenField, Sheet, full RouterProvider, SelectionIndicator / SharedElement, FileTrigger, PreviewTrigger, `useFocusRing` / `FocusRing` (landed in the later focus-visible / FocusRing slice below)
 
 This `useLandmark` core slice adds:
 
@@ -326,7 +326,7 @@ This `useLandmark` slice is not complete RAC or full react-aria interaction pari
 - Vue adaptations: `landmarkProps` are live getters (not `ComputedRef`, not a setup-time snapshot); the document singleton uses `Symbol.for('vue-aria.landmark-manager')` and does not occupy the official `react-aria-landmark-manager` slot; the manager-change event is namespaced (`vue-aria.landmark-manager-change`); the user-visible wrap event name remains `react-aria-landmark-navigation`; Vue subscription replaces `use-sync-external-store`; `UNSTABLE_createLandmarkController` is source-module-internal only and is not exported from the package root or official subpath. This is not a Vue provide/inject context and is not a reason to change `I18nContextKey` to `Symbol.for`
 - Intentionally omitted: `RouterProvider` / client `navigate` / `useHref`, and `SelectionIndicator` / `SharedElement` / `SharedElementTransition`
 - Not newly public: `useFocusRing`, `FocusRing`, `useFocusable`, `useEvent`, `filterDOMProps`, `useMove`, `useLongPress`, `useContextMenu`, `RouterProvider`, `Form`, `FieldError`
-- Still deferred after this slice: Autocomplete, Form / FieldError, Table, Tree, TokenField, Toast, Sheet, RouterProvider, FileTrigger, PreviewTrigger, DropZone, NavigationTree (officially hard-depends on Tree / `useTreeState`), `useFocusRing` / `FocusRing` (needs an official-grade focus-visible modality system first), `useLongPress` / `useContextMenu` (constrained by frozen `press.ts`: official `PressEvent` lacks `x` / `y`, and synthesized `pointercancel` default `pointerId` is incompatible with Vue `usePress` validation)
+- Still deferred after this slice: Autocomplete, Form / FieldError, Table, Tree, TokenField, Toast, Sheet, RouterProvider, FileTrigger, PreviewTrigger, DropZone, NavigationTree (officially hard-depends on Tree / `useTreeState`), `useFocusRing` / `FocusRing` (landed in the later focus-visible / FocusRing slice below), `useLongPress` / `useContextMenu` (constrained by frozen `press.ts`: official `PressEvent` lacks `x` / `y`, and synthesized `pointercancel` default `pointerId` is incompatible with Vue `usePress` validation)
 
 This `useClipboard` core slice adds:
 
