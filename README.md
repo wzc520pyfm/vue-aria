@@ -420,7 +420,7 @@ Deviations from this brief (explicit):
   () => validationState.displayValidation.isInvalid || toValue(props.validationState) === 'invalid',
   () => toValue(props.validationState),
 ]`. The third item reads `validationState.displayValidation.isInvalid` (not `props.isInvalid`) so that a native `checkValidity()` / commit-driven invalid transition (where `displayValidation` becomes invalid but the `isInvalid` prop does not change) re-exposes the slot id and the `FieldError` id is referenced by `aria-describedby` on the same update. This is the same class of fix as the `useField.ts` `slotIdDeps` change from PR #35, but the invalidity source differs (`displayValidation` vs prop). No other `useToggle.ts` behavior was changed.
-- Added `packages/vue-aria-components/src/__tests__/FormBackfillToggle.bundle.test.ts` (cross-entry dist test) for CheckboxField / SwitchField / CheckboxGroup / RadioGroup server-error rendering across `dist` entries. No frozen files were modified.
+- Added CheckboxField / SwitchField / CheckboxGroup / RadioGroup cross-entry server-error rendering cases to `packages/vue-aria-components/src/__tests__/FormBackfill.bundle.test.ts` (cross-entry dist test across `dist` entries), so the backfill coverage shares a single build. No frozen files were modified.
 
 ## Development
 
