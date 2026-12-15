@@ -815,9 +815,9 @@ describe('DateRangePicker', () => {
     expect(useDateRangePickerSubpath).toBe((vueAria as any).useDateRangePicker)
     expect(typeof (vueStately as any).useDateRangePickerState).toBe('function')
     expect(useDateRangePickerStateSubpath).toBe((vueStately as any).useDateRangePickerState)
-    // Still no Form/FieldError stubs.
-    expect((components as any).FieldError).toBeUndefined()
-    expect((components as any).Form).toBeUndefined()
+    // Form/FieldError are now public (first slice).
+    expect((components as any).FieldError).toBeDefined()
+    expect((components as any).Form).toBeDefined()
   })
 
   it('useDateRangePickerState: uncontrolled and controlled, setValue commits only complete ranges', async () => {

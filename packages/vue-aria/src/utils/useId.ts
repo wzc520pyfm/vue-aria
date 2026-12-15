@@ -21,8 +21,14 @@ export function useId(prefix = 'vue-aria'): Ref<string> {
 export function useSlotId(initialId: Ref<string>, deps: ReadonlyArray<any> = []): Ref<string | undefined> {
   const resolved = ref<string | undefined>(initialId.value)
   const update = () => {
-    resolved.value = document.getElementById(initialId.value) ? initialId.value : undefined
+    const id = initialId.value
+    resolved.value = typeof document !== 'undefined' && document.getElementById(id) ? id : undefined
   }
+  // Optimistically expose the id when deps change so the slot element can
+  // render it in the same update cycle; the post-flush pass then verifies.
+  watch([initialId, ...deps], () => {
+    resolved.value = initialId.value
+  }, {flush: 'sync'})
   onMounted(update)
   watch([initialId, ...deps], update, {flush: 'post'})
   return resolved

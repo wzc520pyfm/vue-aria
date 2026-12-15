@@ -27,7 +27,8 @@
  * `ColorSwatchPickerItem` / `ColorPicker` and their contexts. The Link /
  * Breadcrumbs core slice adds `Link` / `LinkContext`, `Breadcrumbs` /
  * `BreadcrumbsContext` / `Breadcrumb`.
- * `SelectionIndicator` is not exported. Sheet, Form, and FieldError remain deferred.
+ * `SelectionIndicator` is not exported. Sheet remains deferred. Form / FieldError
+ * are landed as a first slice (TextField wired only).
  */
 export {Button} from './Button'
 export type {ButtonType, ButtonProps, ButtonRenderProps} from './Button'
@@ -129,6 +130,11 @@ export type {TextAreaProps} from './TextArea'
 export {SearchField, SearchFieldContext} from './SearchField'
 export type {SearchFieldProps, SearchFieldRenderProps} from './SearchField'
 export type {SearchFieldState} from 'vue-stately/useSearchFieldState'
+
+export {Form, FormContext} from './Form'
+export type {FormProps, FormContextValue} from './Form'
+export {FieldError, FieldErrorContext} from './FieldError'
+export type {FieldErrorProps, FieldErrorRenderProps} from './FieldError'
 
 export {Group, GroupContext} from './Group'
 export type {GroupProps, GroupRenderProps} from './Group'

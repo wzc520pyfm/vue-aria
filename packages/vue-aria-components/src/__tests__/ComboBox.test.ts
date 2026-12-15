@@ -1045,7 +1045,7 @@ describe('ComboBox', () => {
     // DateField slice: `Group` is now exported (DateField/TimeField input group).
     // Collection data hooks (`useListData` / `useAsyncList` / `useTreeData`) are
     // exported from this package root in the data-hooks slice; `useTreeState` is not.
-    for (const name of ['FieldError', 'Form', 'Autocomplete', 'useTreeState', 'HiddenSelect']) {
+    for (const name of ['Autocomplete', 'useTreeState', 'HiddenSelect']) {
       expect((components as any)[name]).toBeUndefined()
     }
 

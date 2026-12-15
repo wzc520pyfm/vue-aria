@@ -14,6 +14,7 @@
 import {
   defineComponent,
   h,
+  inject,
   provide,
   ref,
   shallowRef,
@@ -31,6 +32,9 @@ import {
   TextAreaContextKey,
   TextContextKey,
 } from './context'
+
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 export interface TextFieldRenderProps {
   /** Whether the text field is disabled. @selector [data-disabled] */
@@ -228,7 +232,7 @@ export const TextField = defineComponent({
     isInvalid: {type: Boolean, default: undefined},
     validationState: {type: String as PropType<'valid' | 'invalid' | undefined>, default: undefined},
     validationBehavior: {type: String as PropType<'aria' | 'native' | undefined>, default: undefined},
-    name: {type: String, default: undefined},
+    name: {type: [String, Array] as PropType<string | string[] | undefined>, default: undefined},
     form: {type: String, default: undefined},
     autoComplete: {type: String, default: undefined},
     autoCapitalize: {type: String, default: undefined},
@@ -258,7 +262,9 @@ export const TextField = defineComponent({
   },
   emits: ['change'],
   setup(props, {slots, attrs, emit}) {
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () =>
+      (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
 
     const inputElementType = shallowRef<'input' | 'textarea'>('input')
     const inputRef = ref<HTMLInputElement | HTMLTextAreaElement | null>(null)
@@ -330,6 +336,13 @@ export const TextField = defineComponent({
         errorMessage: fieldAria.errorMessageProps,
       },
     })
+
+    const fieldErrorCtx = {
+      get isInvalid() { return fieldAria.isInvalid },
+      get validationErrors() { return fieldAria.validationErrors },
+      get validationDetails() { return fieldAria.validationDetails },
+    }
+    provide(FieldErrorContextKey, fieldErrorCtx as any)
 
     return () => {
       const values: TextFieldRenderProps = {

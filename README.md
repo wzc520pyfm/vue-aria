@@ -366,6 +366,24 @@ This focus-visible / FocusRing slice is not complete RAC or full react-aria inte
 
 Versions are `0.0.1`. Packages are not published to npm yet.
 
+This Form / FieldError first slice adds:
+
+- `vue-stately`: restored the private `FormValidationContext` / server-error path in `useFormValidationState` (name string or string array; server errors clear on commit/reset and re-display on validationErrors object reference change). This remains internal (not public).
+- `vue-aria-components`: `Form` / `FormContext` and `FieldError` / `FieldErrorContext` (root and subpath entries), wired into `TextField` only (both `Input` and `TextArea`).
+
+Scope: Form / FieldError first slice, TextField wiring only. `Form` renders a `<form>` (default class `react-aria-Form`, user class replaces it), defaults `validationBehavior` to `'native'` (no `novalidate`), sets `novalidate` when `validationBehavior` is not `'native'`, and provides live `FormContext` (resolved `validationBehavior`) plus the private `FormValidationContext` (`validationErrors ?? {}`). `FieldError` reads `FieldErrorContext`, renders nothing when not invalid, defaults to a `<span>` (`elementType="div"` supported), renders through `Text` with `slot="errorMessage"` so the error id wires into `aria-describedby`, and without slot children renders `validationErrors.join(' ')` (or nothing when empty). `TextField` reads `FormContext` for `validationBehavior` in official order (`prop ?? formContext ?? 'native'`) and provides a live `FieldErrorContext` validation result.
+
+Vue adaptations: contexts/props are plain objects with live getters (no setup-time snapshots), injection keys use `Symbol.for` for cross-entry identity (`vue-aria-components.FormContext`, `vue-aria-components.FieldErrorContext`, `vue-aria.FormValidationContext`), there is no React render prop (attrs / slots / class replacement follow landed components), and server errors re-display based on `validationErrors` object reference change (same as official).
+
+Deferred / not wired in this slice: Form / FieldError = first slice landed, wiring other fields still deferred. Other fields/components (NumberField, SearchField, ColorField, DateField/DatePicker/DateRangePicker/TimeField, Checkbox/CheckboxGroup, RadioGroup, Switch, Select, ComboBox, Calendar/RangeCalendar, TagGroup, ToggleButtonGroup, etc.) are not wired to Form / FieldError yet. `FormValidationContext`, `useFormValidationState`, and `useFormValidation` remain non-public. No Autocomplete, DropZone/DnD, press changes, useLongPress/useContextMenu, Toast, Table, Tree.
+
+Deviations from this brief (explicit):
+- `packages/vue-aria/src/utils/useId.ts` (`useSlotId`) was changed. When deps change it now re-exposes the generated id synchronously before the post-flush DOM check, matching official react-aria `useSlotId` which yields the id first and then checks the DOM. Without this, a `FieldError` that appears only after the field becomes invalid (e.g. server errors displayed after submit / `checkValidity()`) rendered without the `errorMessage` id on the same update, so `aria-describedby` never referenced it.
+- Existing tests `ComboBox.test.ts`, `DateField.test.ts`, `DatePicker.test.ts`, and `DateRangePicker.test.ts` asserted Form / FieldError were not exported; they were updated because this slice makes them public.
+- `packages/vue-aria-components/exports/TextField.ts` comment was updated.
+- The private `FormValidationContext` value is a live wrapper object with a `validationErrors` getter (official context value is the errors object itself).
+- `TextField` `name` prop now also accepts string arrays (needed for server-error lookup parity).
+
 ## Development
 
 Requires [pnpm](https://pnpm.io/) 9.x (see `packageManager` and `engines.pnpm`).

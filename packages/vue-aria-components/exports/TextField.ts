@@ -2,7 +2,7 @@
  * Public surface of `vue-aria-components` TextField, aligned with
  * `react-aria-components@1.22.1` (`packages/react-aria-components/exports/TextField.ts`
  * at adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc).
- * FieldError is intentionally omitted (deferred).
+ * FieldError is exported from its own subpath (Form / FieldError first slice).
  */
 
 export {TextField, TextFieldContext} from '../src/TextField'
