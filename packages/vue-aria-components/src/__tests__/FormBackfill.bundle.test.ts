@@ -5,6 +5,7 @@
  * (Vitest aliases point at source) with a jsdom DOM.
  */
 import {describe, expect, it} from 'vitest'
+import {acquireBundleBuildLock} from './bundleBuildLock'
 
 const nodeChild = 'node:child_process'
 const nodeFs = 'node:fs'
@@ -235,41 +236,46 @@ console.log(JSON.stringify({
 `
 
 describe('built Form / FieldError backfill entries (NumberField, ColorField, CheckboxField, SwitchField, CheckboxGroup, RadioGroup)', () => {
-  it('server errors render and validationBehavior inheritance matches official behavior', {timeout: 120_000}, () => {
-    for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
-      rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+  it('server errors render and validationBehavior inheritance matches official behavior', {timeout: 300_000}, () => {
+    const release = acquireBundleBuildLock()
+    try {
+      for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
+        rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+      }
+      execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
+
+      const output = execFileSync(proc.execPath, ['--input-type=module'], {
+        cwd: repoRoot,
+        input: consumer,
+        encoding: 'utf8',
+        env: {...(proc as any).env},
+      })
+
+      const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
+        err1Text: string | null
+        err2Text: string | null
+        numberAriaRequired: string | null
+        numberHasNativeRequired: boolean | null
+        colorAriaRequired: string | null
+        colorHasNativeRequired: boolean | null
+        err5Text: string | null
+        err6Text: string | null
+        err7Text: string | null
+        err8Text: string | null
+      }
+
+      expect(result.err1Text).toBe('Server says no.')
+      expect(result.err2Text).toBe('Server says no.')
+      expect(result.numberAriaRequired).toBe('true')
+      expect(result.numberHasNativeRequired).toBe(false)
+      expect(result.colorAriaRequired).toBeNull()
+      expect(result.colorHasNativeRequired).toBe(true)
+      expect(result.err5Text).toBe('Server says no.')
+      expect(result.err6Text).toBe('Server says no.')
+      expect(result.err7Text).toBe('Server says no.')
+      expect(result.err8Text).toBe('Server says no.')
+    } finally {
+      release()
     }
-    execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
-
-    const output = execFileSync(proc.execPath, ['--input-type=module'], {
-      cwd: repoRoot,
-      input: consumer,
-      encoding: 'utf8',
-      env: {...(proc as any).env},
-    })
-
-    const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
-      err1Text: string | null
-      err2Text: string | null
-      numberAriaRequired: string | null
-      numberHasNativeRequired: boolean | null
-      colorAriaRequired: string | null
-      colorHasNativeRequired: boolean | null
-      err5Text: string | null
-      err6Text: string | null
-      err7Text: string | null
-      err8Text: string | null
-    }
-
-    expect(result.err1Text).toBe('Server says no.')
-    expect(result.err2Text).toBe('Server says no.')
-    expect(result.numberAriaRequired).toBe('true')
-    expect(result.numberHasNativeRequired).toBe(false)
-    expect(result.colorAriaRequired).toBeNull()
-    expect(result.colorHasNativeRequired).toBe(true)
-    expect(result.err5Text).toBe('Server says no.')
-    expect(result.err6Text).toBe('Server says no.')
-    expect(result.err7Text).toBe('Server says no.')
-    expect(result.err8Text).toBe('Server says no.')
   })
 })

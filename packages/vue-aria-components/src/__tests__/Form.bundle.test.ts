@@ -4,6 +4,7 @@
  * (Vitest aliases point at source) with a jsdom DOM.
  */
 import {describe, expect, it} from 'vitest'
+import {acquireBundleBuildLock} from './bundleBuildLock'
 
 const nodeChild = 'node:child_process'
 const nodeFs = 'node:fs'
@@ -136,33 +137,38 @@ console.log(JSON.stringify({
 `
 
 describe('built Form / FieldError entries', () => {
-  it('share context identity across entries and wire server errors / validation behavior', {timeout: 120_000}, () => {
-    for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
-      rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+  it('share context identity across entries and wire server errors / validation behavior', {timeout: 300_000}, () => {
+    const release = acquireBundleBuildLock()
+    try {
+      for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
+        rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+      }
+      execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
+
+      const output = execFileSync(proc.execPath, ['--input-type=module'], {
+        cwd: repoRoot,
+        input: consumer,
+        encoding: 'utf8',
+        env: {...(proc as any).env},
+      })
+
+      const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
+        formContextSame: boolean
+        fieldErrorContextSame: boolean
+        err1Text: string | null
+        err2Text: string | null
+        ariaRequired3: string | null
+        hasNativeRequired3: boolean | null
+      }
+
+      expect(result.formContextSame).toBe(true)
+      expect(result.fieldErrorContextSame).toBe(true)
+      expect(result.err1Text).toBe('Bad name')
+      expect(result.err2Text).toBe('Bad name')
+      expect(result.ariaRequired3).toBe('true')
+      expect(result.hasNativeRequired3).toBe(false)
+    } finally {
+      release()
     }
-    execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
-
-    const output = execFileSync(proc.execPath, ['--input-type=module'], {
-      cwd: repoRoot,
-      input: consumer,
-      encoding: 'utf8',
-      env: {...(proc as any).env},
-    })
-
-    const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
-      formContextSame: boolean
-      fieldErrorContextSame: boolean
-      err1Text: string | null
-      err2Text: string | null
-      ariaRequired3: string | null
-      hasNativeRequired3: boolean | null
-    }
-
-    expect(result.formContextSame).toBe(true)
-    expect(result.fieldErrorContextSame).toBe(true)
-    expect(result.err1Text).toBe('Bad name')
-    expect(result.err2Text).toBe('Bad name')
-    expect(result.ariaRequired3).toBe('true')
-    expect(result.hasNativeRequired3).toBe(false)
   })
 })
