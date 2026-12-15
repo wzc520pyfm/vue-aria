@@ -4,8 +4,8 @@
  * adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc),
  * adapted for Vue: contexts carry live getters instead of spread snapshots,
  * and the Hero UI data-* attributes are emitted locally as "true" strings.
- * Form / FieldError remain deferred (official NumberField only optionally
- * reads `validationBehavior` from FormContext and defaults to `'native'`).
+ * Reads `validationBehavior` from FormContext (prop ?? form ?? 'native')
+ * and provides FieldErrorContext with live validation getters.
  */
 
 import {
@@ -25,6 +25,8 @@ import {useLocale} from 'vue-aria/I18nProvider'
 import {mergeProps} from 'vue-aria'
 import {GroupContextKey} from './Group'
 import {ButtonContextKey, InputContextKey, LabelContextKey, TextContextKey} from './context'
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 export interface NumberFieldRenderProps {
   /** Whether the number field is disabled. @selector [data-disabled] */
@@ -309,7 +311,8 @@ export const NumberField = defineComponent({
   emits: ['change', 'focuschange'],
   setup(props, {slots, attrs, emit}) {
     const locale = useLocale()
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () => (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
 
     const state = useNumberFieldState({
       ...numberFieldStateProps(props, locale, validationBehavior),
@@ -357,6 +360,13 @@ export const NumberField = defineComponent({
       () => Boolean(props.isDisabled),
       () => Boolean(props.isReadOnly),
     )
+
+    const fieldErrorCtx = {
+      get isInvalid() { return (fieldAria as any).isInvalid },
+      get validationErrors() { return (fieldAria as any).validationErrors },
+      get validationDetails() { return (fieldAria as any).validationDetails },
+    }
+    provide(FieldErrorContextKey, fieldErrorCtx as any)
 
     const groupPropsForRender = fieldAria.groupProps as Record<string, any>
 

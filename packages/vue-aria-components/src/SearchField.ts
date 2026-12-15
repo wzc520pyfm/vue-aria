@@ -4,14 +4,15 @@
  * adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc),
  * adapted for Vue: contexts carry live getters instead of spread snapshots,
  * and the Hero UI data-* attributes are emitted locally as "true" strings.
- * Form / FieldError remain deferred (official SearchField only optionally
- * reads `validationBehavior` from FormContext and defaults to `'native'`).
+ * Reads `validationBehavior` from FormContext (prop ?? form ?? 'native')
+ * and provides FieldErrorContext with live validation getters.
  * The clear button is provided through `ButtonContext`.
  */
 
 import {
   defineComponent,
   h,
+  inject,
   provide,
   ref,
   type InjectionKey,
@@ -29,6 +30,8 @@ import {
   TextAreaContextKey,
   TextContextKey,
 } from './context'
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 export interface SearchFieldRenderProps {
   /** Whether the search field is empty. @selector [data-empty] */
@@ -280,7 +283,8 @@ export const SearchField = defineComponent({
   },
   emits: ['change', 'clear'],
   setup(props, {slots, attrs, emit}) {
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () => (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
 
     const state = useSearchFieldState({
       ...searchFieldStateProps(props, validationBehavior, (value: string) => emit('change', value)),
@@ -343,6 +347,13 @@ export const SearchField = defineComponent({
         errorMessage: fieldAria.errorMessageProps,
       },
     })
+
+    const fieldErrorCtx = {
+      get isInvalid() { return fieldAria.isInvalid },
+      get validationErrors() { return (fieldAria as any).validationErrors },
+      get validationDetails() { return (fieldAria as any).validationDetails },
+    }
+    provide(FieldErrorContextKey, fieldErrorCtx as any)
 
     return () => {
       const values: SearchFieldRenderProps = {

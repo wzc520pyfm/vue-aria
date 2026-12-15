@@ -384,6 +384,22 @@ Deviations from this brief (explicit):
 - The private `FormValidationContext` value is a live wrapper object with a `validationErrors` getter (official context value is the errors object itself).
 - `TextField` `name` prop now also accepts string arrays (needed for server-error lookup parity).
 
+## Form / FieldError second slice (NumberField / SearchField / ColorField backfill)
+
+This slice wires `NumberField`, `SearchField`, and `ColorField` to the existing Form / FieldError surface (no new public exports).
+
+- `NumberField` and `SearchField` read `FormContext` for `validationBehavior` in official order (`prop ?? formContext?.validationBehavior ?? 'native'`) and provide a live `FieldErrorContext` (getters over `isInvalid` / `validationErrors` / `validationDetails`).
+- `ColorField` provides a live `FieldErrorContext` for both hex and channel modes (shared field setup), so `FieldError` renders for color fields. Per official `ColorField`, it does **not** read `FormContext` and does **not** inherit Form's `validationBehavior`; it keeps `validationBehavior = prop ?? 'native'`.
+- `SearchField` now imports `inject` (it did not previously).
+- Still not wired to Form / FieldError: DateField, TimeField, DatePicker, DateRangePicker, Checkbox / CheckboxGroup, RadioGroup, Switch, Select, ComboBox. (Calendar/RangeCalendar, TagGroup, ToggleButtonGroup, etc. also remain not wired, as before.)
+
+Known limitation (pre-existing, not changed in this slice): after a native-constraint error clears, the input's `aria-describedby` may keep referencing the removed `FieldError` id (and ids of slots that never rendered). This also happens for `TextField` and comes from `useSlotId` / `useField`, which this slice leaves unchanged; the tests assert that `FieldError` itself disappears.
+
+Deviations from this brief (explicit):
+- No frozen files were modified. `packages/vue-aria/src/utils/useId.ts` and `packages/vue-aria/src/label/useField.ts` are unchanged. No changes to `useFormValidationState.ts`, `Form.ts`, `FieldError.ts`, `TextField.ts`, `Text.ts`, `Input.ts`, other field components, or any `package.json`.
+- `packages/vue-aria/src/form/useFormValidation.ts` was changed: an `input` event listener refreshes the pending native validity snapshot after edits, mirroring official react-aria `useFormValidation` which runs this in a `useLayoutEffect` with no dependency array (after every render). Without this, after typing a valid value the Vue port kept the stale invalid `nextValidation` (it only watched `[realtimeValidation.isInvalid, ref, validationBehavior]`), so `commitValidation()` on change/blur re-committed the stale invalid result and `FieldError` never cleared for the native-constraint path. Review fix: the `input` listener no longer calls `applyNativeValidity`, which rewrites the input's custom validity from `realtimeValidation`. It uses a separate `refreshOnInput` that, when realtime validation is valid, clears the input's custom validity only if it is set and the displayed validation is not a numeric constraint (`rangeOverflow` / `rangeUnderflow` / `stepMismatch`), then updates the pending snapshot from the input's native validity. When the displayed validation is a NumberField min/max/step result (`commitBehavior: 'validate'`), the refresh is skipped so the range error and `checkValidity() === false` are kept while the committed value stays out of range, matching `main`. Required-field `FieldError` still clears after typing a valid value. A hook-level regression test in `packages/vue-aria/src/numberfield/__tests__/useNumberField.test.ts` covers the review reproduction (`commitBehavior: 'validate'`, `maxValue: 100`, edit `150` to `150.`).
+- `ColorField`'s `FieldErrorContext` is provided inside `provideFieldContexts` (covers hex and channel) using live getters; no new Symbols were created and no validation values are snapshotted at setup.
+
 ## Development
 
 Requires [pnpm](https://pnpm.io/) 9.x (see `packageManager` and `engines.pnpm`).

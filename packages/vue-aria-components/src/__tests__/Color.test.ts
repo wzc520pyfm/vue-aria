@@ -25,6 +25,8 @@ import {
   ColorWheelStateContext,
   ColorWheelTrack,
   ColorWheelTrackContext,
+  FieldError,
+  Form,
   Group,
   Input,
   Label,
@@ -559,5 +561,136 @@ describe('ColorPicker sync', () => {
     await tick()
     const swatch = document.querySelector('.react-aria-ColorSwatch') as HTMLElement
     expect(swatch.style.backgroundColor).toMatch(/0,\s*255,\s*0|lime|#0f0|rgb\(0,\s*255,\s*0\)/i)
+  })
+})
+
+describe('ColorField Form/FieldError integration', () => {
+  it('required + native validation inside Form: checkValidity surfaces FieldError and clears on valid input', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(ColorField as any, {name: 'color', isRequired: true}, () => [
+            h(Label as any, () => 'Color'),
+            h(Group as any, () => h(Input as any)),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const input = document.querySelector('input') as HTMLInputElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    const field = document.querySelector('.react-aria-ColorField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(err.id)
+
+    // Type a valid value then blur -> error clears.
+    input.focus()
+    input.value = 'ff0'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    await tick()
+    input.dispatchEvent(new FocusEvent('blur', {bubbles: true}))
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await tick(10)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await tick(4)
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('does not inherit Form validationBehavior (still has required, no aria-required)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(ColorField as any, {name: 'color', isRequired: true}, () => [
+            h(Label as any, () => 'Color'),
+            h(Group as any, () => h(Input as any)),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const input = document.querySelector('input') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(true)
+    expect(input.getAttribute('aria-required')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('shows server errors from Form validationErrors', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationErrors: {f: 'Server says no.'}}, () => [
+          h(ColorField as any, {name: 'f'}, () => [
+            h(Label as any, () => 'F'),
+            h(Group as any, () => h(Input as any)),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick(4)
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Server says no.')
+    wrapper.unmount()
+  })
+
+  it('without Form: FieldError not rendered when valid; with isInvalid it renders content', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(ColorField as any, {}, () => [
+          h(Label as any, () => 'Color'),
+          h(Group as any, () => h(Input as any)),
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(ColorField as any, {isInvalid: true}, () => [
+          h(Label as any, () => 'Color'),
+          h(Group as any, () => h(Input as any)),
+          h(FieldError as any, () => 'Nope'),
+        ])
+      },
+    }))
+    await tick()
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Nope')
+    wrapper2.unmount()
+  })
+
+  it('channel mode shows FieldError', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(ColorField as any, {channel: 'hue', defaultValue: 'hsl(0, 100%, 50%)', isInvalid: true}, () => [
+          h(Label as any, () => 'Hue'),
+          h(Group as any, () => h(Input as any)),
+          h(FieldError as any, () => 'Bad hue'),
+        ])
+      },
+    }))
+    await tick()
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Bad hue')
+    wrapper.unmount()
   })
 })

@@ -155,4 +155,70 @@ describe('useNumberField hook', () => {
     expect(field.inputProps.form).toBeUndefined()
     wrapper.unmount()
   })
+
+  it('keeps NumberField min/max constraint when editing text does not change the committed value (commitBehavior validate)', async () => {
+    // Regression for the Form / FieldError input-refresh deviation: reached through
+    // the hook because the NumberField component does not forward commitBehavior.
+    let state: any
+    let field: any
+    const inputRef = ref<HTMLInputElement | null>(null)
+    const Probe = defineComponent({
+      setup() {
+        const props = {
+          defaultValue: 5,
+          commitBehavior: 'validate',
+          maxValue: 100,
+          validationBehavior: 'native',
+          'aria-label': 'Width',
+        }
+        state = useNumberFieldState({locale: 'en-US', ...props} as any)
+        field = useNumberField({...props, locale: 'en-US'} as any, state, inputRef)
+        return () =>
+          h('form', [
+            h('input', {
+              ref: (el: any) => (inputRef.value = el),
+              ...(field.inputProps as any),
+            }),
+          ])
+      },
+    })
+    const wrapper = mount(Probe, {attachTo: document.body})
+    await tick(3)
+    const input = inputRef.value!
+    const form = input.form!
+    expect(input.value).toBe('5')
+
+    // 1. Type 150 and blur: out of range.
+    input.focus()
+    input.value = '150'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    await tick(3)
+    input.blur()
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await tick(3)
+    expect(state.numberValue).toBe(150)
+    expect(form.checkValidity()).toBe(false)
+    expect(state.displayValidation.isInvalid).toBe(true)
+    expect(state.displayValidation.validationDetails.rangeOverflow).toBe(true)
+
+    // 2. Focus again and edit the text to '150.'; committed value stays 150.
+    input.focus()
+    input.value = '150.'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    await tick(3)
+    expect(state.numberValue).toBe(150)
+    // 3. The input refresh must not drop the numeric constraint.
+    expect(input.validity.valid).toBe(false)
+    expect(form.checkValidity()).toBe(false)
+
+    // 4. Blur commits; the range error is still displayed.
+    input.blur()
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await tick(3)
+    expect(state.numberValue).toBe(150)
+    expect(state.displayValidation.isInvalid).toBe(true)
+    expect(state.displayValidation.validationDetails.rangeOverflow).toBe(true)
+    expect(form.checkValidity()).toBe(false)
+    wrapper.unmount()
+  })
 })
