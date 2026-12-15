@@ -75,6 +75,35 @@ export function useFormValidation<T>(
     {immediate: true, flush: 'post'},
   )
 
+  // Refresh the pending native snapshot after user edits (official does this
+  // after every render). Unlike applyNativeValidity, this does not rewrite the
+  // input's custom validity: NumberField (commitBehavior 'validate') stores its
+  // min/max/step result there, and clearing it would drop the range error while
+  // the committed value is still out of range.
+  const refreshOnInput = () => {
+    const validationBehavior = toValue(props.validationBehavior)
+    const input = ref?.value
+    if (
+      validationBehavior === 'native' &&
+      input &&
+      'setCustomValidity' in input &&
+      !input.disabled &&
+      !state.realtimeValidation.isInvalid
+    ) {
+      const details: any = state.displayValidation.validationDetails
+      if (details && (details.rangeOverflow || details.rangeUnderflow || details.stepMismatch)) {
+        // NumberField min/max/step result (commitBehavior 'validate') lives in the
+        // displayed snapshot and as custom validity on the text input; the text
+        // input's own validity cannot represent it, so keep both.
+        return
+      }
+      if (input.validity.customError) {
+        input.setCustomValidity('')
+      }
+      state.updateValidation(getNativeValidity(input))
+    }
+  }
+
   let isIgnoredReset = false
   const onReset = () => {
     if (!isIgnoredReset) {
@@ -123,7 +152,7 @@ export function useFormValidation<T>(
       if (currentInput) {
         currentInput.removeEventListener('invalid', onInvalid)
         currentInput.removeEventListener('change', onChange)
-        currentInput.removeEventListener('input', applyNativeValidity)
+        currentInput.removeEventListener('input', refreshOnInput)
         if (currentForm) {
           currentForm.removeEventListener('reset', onReset)
           if (originalReset) {
@@ -163,7 +192,7 @@ export function useFormValidation<T>(
 
       input.addEventListener('invalid', onInvalid)
       input.addEventListener('change', onChange)
-      input.addEventListener('input', applyNativeValidity)
+      input.addEventListener('input', refreshOnInput)
       form?.addEventListener('reset', onReset)
     },
     {immediate: true, flush: 'post'},
@@ -173,7 +202,7 @@ export function useFormValidation<T>(
     if (currentInput) {
       currentInput.removeEventListener('invalid', onInvalid)
       currentInput.removeEventListener('change', onChange)
-      currentInput.removeEventListener('input', applyNativeValidity)
+      currentInput.removeEventListener('input', refreshOnInput)
     }
     if (currentForm) {
       currentForm.removeEventListener('reset', onReset)
