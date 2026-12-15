@@ -6,10 +6,11 @@
  * input is hidden with `VisuallyHidden` (`elementType` span), and focus ring
  * uses the internal `useFocusVisible`. Because both `SwitchField` and the
  * deprecated `Switch` call `useToggleState` + `useSwitch`, they share one
- * inner component (`SwitchInner`) with an `as` mode. Form / FieldError remain
- * deferred: `validationBehavior` defaults to `'native'` and FieldError cases
- * are covered with native validity + `Text slot="errorMessage"` /
- * `isInvalid`.
+ * inner component (`SwitchInner`) with an `as` mode. Form / FieldError wired
+ * for SwitchField only (`as === 'field'`): it falls back to FormContext for
+ * `validationBehavior` and provides `FieldErrorContext`. The deprecated
+ * Switch keeps its existing behavior (no Form inheritance, no
+ * FieldErrorContext).
  */
 
 import {
@@ -31,6 +32,8 @@ import {mergeProps} from 'vue-aria'
 // imports of vue-stately internals; tsup inlines it at build time.
 import {filterDOMProps} from '../../vue-aria/src/utils/filterDOMProps'
 import {TextContextKey} from './context'
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 export const ToggleStateContextKey: InjectionKey<ToggleState | null> = Symbol(
   'vue-aria-components.ToggleStateContext',
@@ -304,7 +307,6 @@ function provideSwitchContexts(
       errorMessage: aria.errorMessageProps,
     },
   })
-  // FieldErrorContext is deferred (Form is out of scope).
 }
 
 /**
@@ -322,9 +324,13 @@ const SwitchInner = defineComponent({
   },
   emits: ['change'],
   setup(props, {slots, attrs, emit}) {
-    // No FormContext yet (Form is deferred): default to 'native' at the
-    // component level (the hook default stays 'aria').
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () =>
+      (
+        props.validationBehavior
+        ?? (props.as === 'field' ? formContext?.validationBehavior : undefined)
+        ?? 'native'
+      ) as 'aria' | 'native'
     const inputRef = mergedInputRef(props.inputRef)
 
     const state = useToggleState({
@@ -367,6 +373,14 @@ const SwitchInner = defineComponent({
       state,
       props.as === 'field' ? 'react-aria-SwitchButton' : 'react-aria-Switch',
     )
+
+    if (props.as === 'field') {
+      provide(FieldErrorContextKey, {
+        get isInvalid() { return (aria as any).isInvalid },
+        get validationErrors() { return (aria as any).validationErrors },
+        get validationDetails() { return (aria as any).validationDetails },
+      } as any)
+    }
 
     if (props.as === 'switch') {
       return () =>

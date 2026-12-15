@@ -5,6 +5,7 @@
  * `dist/*.js`.
  */
 import {describe, expect, it} from 'vitest'
+import {acquireBundleBuildLock} from './bundleBuildLock'
 
 const nodeChild = 'node:child_process'
 const nodeFs = 'node:fs'
@@ -418,16 +419,18 @@ console.log(JSON.stringify({
 `
 
 describe('built vue-aria-components entries', () => {
-  it('uses the root DEFAULT_SLOT with Toolbar from the subpath bundle', () => {
-    for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
-      rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
-    }
-    execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
-    const output = execFileSync(proc.execPath, ['--input-type=module'], {
-      cwd: repoRoot,
-      input: consumer,
-      encoding: 'utf8',
-    })
+  it('uses the root DEFAULT_SLOT with Toolbar from the subpath bundle', {timeout: 300_000}, () => {
+    const release = acquireBundleBuildLock()
+    try {
+      for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
+        rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+      }
+      execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
+      const output = execFileSync(proc.execPath, ['--input-type=module'], {
+        cwd: repoRoot,
+        input: consumer,
+        encoding: 'utf8',
+      })
     const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
       ariaLabel: string | null
       orientation: string | null
@@ -639,5 +642,8 @@ describe('built vue-aria-components entries', () => {
     expect(result.useLinkHook).toBe(true)
     expect(result.useBreadcrumbsHook).toBe(true)
     expect(result.useBreadcrumbItemHook).toBe(true)
-  }, 180000)
+    } finally {
+      release()
+    }
+  })
 })

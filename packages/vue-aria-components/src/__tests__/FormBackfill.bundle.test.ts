@@ -1,9 +1,11 @@
 /**
- * Cross-entry identity test for Form / FieldError backfill (NumberField, ColorField).
+ * Cross-entry identity test for Form / FieldError backfill
+ * (NumberField, ColorField, CheckboxField, SwitchField, CheckboxGroup, RadioGroup).
  * Runs against the built `dist/*.js` artifacts in a separate Node process
  * (Vitest aliases point at source) with a jsdom DOM.
  */
 import {describe, expect, it} from 'vitest'
+import {acquireBundleBuildLock} from './bundleBuildLock'
 
 const nodeChild = 'node:child_process'
 const nodeFs = 'node:fs'
@@ -48,6 +50,9 @@ const formMod = await import(dist('Form.js'))
 const fieldErrorMod = await import(dist('FieldError.js'))
 const numberFieldMod = await import(dist('NumberField.js'))
 const colorFieldMod = await import(dist('ColorField.js'))
+const checkboxMod = await import(dist('Checkbox.js'))
+const switchMod = await import(dist('Switch.js'))
+const radioGroupMod = await import(dist('RadioGroup.js'))
 
 async function tick(n = 4) {
   for (let i = 0; i < n; i++) await nextTick()
@@ -146,6 +151,76 @@ const input4 = host4.querySelector('input')
 const colorAriaRequired = input4 ? input4.getAttribute('aria-required') : null
 const colorHasNativeRequired = input4 ? input4.hasAttribute('required') : null
 
+// 5) CheckboxField: Form from dist/Form.js, CheckboxField from dist/Checkbox.js, FieldError from index
+const host5 = document.createElement('div')
+document.body.appendChild(host5)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {validationErrors: {terms: 'Server says no.'}}, () => [
+      h(checkboxMod.CheckboxField, {name: 'terms'}, () => [
+        h(checkboxMod.CheckboxButton, null, () => 'Accept'),
+        h(rootMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host5)
+await tick()
+const err5 = host5.querySelector('.react-aria-FieldError')
+const err5Text = err5 ? err5.textContent : null
+
+// 6) SwitchField: Form from index, SwitchField from dist/Switch.js, FieldError from dist/FieldError.js
+const host6 = document.createElement('div')
+document.body.appendChild(host6)
+createApp({
+  setup() {
+    return () => h(rootMod.Form, {validationErrors: {wifi: 'Server says no.'}}, () => [
+      h(switchMod.SwitchField, {name: 'wifi'}, () => [
+        h(switchMod.SwitchButton, null, () => 'Wi-Fi'),
+        h(fieldErrorMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host6)
+await tick()
+const err6 = host6.querySelector('.react-aria-FieldError')
+const err6Text = err6 ? err6.textContent : null
+
+// 7) CheckboxGroup: Form from dist/Form.js, CheckboxGroup from dist/Checkbox.js, FieldError from dist/FieldError.js
+const host7 = document.createElement('div')
+document.body.appendChild(host7)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {validationErrors: {agree: 'Server says no.'}}, () => [
+      h(checkboxMod.CheckboxGroup, {name: 'agree'}, () => [
+        h(rootMod.Label, () => 'Agree'),
+        h(checkboxMod.Checkbox, {value: 'terms'}, () => 'Terms'),
+        h(fieldErrorMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host7)
+await tick()
+const err7 = host7.querySelector('.react-aria-FieldError')
+const err7Text = err7 ? err7.textContent : null
+
+// 8) RadioGroup: Form from dist/Form.js, RadioGroup from dist/RadioGroup.js, FieldError from dist/FieldError.js
+const host8 = document.createElement('div')
+document.body.appendChild(host8)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {validationErrors: {pet: 'Server says no.'}}, () => [
+      h(radioGroupMod.RadioGroup, {name: 'pet'}, () => [
+        h(rootMod.Label, () => 'Pet'),
+        h(radioGroupMod.Radio, {value: 'dogs'}, () => 'Dogs'),
+        h(fieldErrorMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host8)
+await tick()
+const err8 = host8.querySelector('.react-aria-FieldError')
+const err8Text = err8 ? err8.textContent : null
+
 console.log(JSON.stringify({
   err1Text,
   err2Text,
@@ -153,37 +228,54 @@ console.log(JSON.stringify({
   numberHasNativeRequired,
   colorAriaRequired,
   colorHasNativeRequired,
+  err5Text,
+  err6Text,
+  err7Text,
+  err8Text,
 }))
 `
 
-describe('built Form / FieldError backfill entries (NumberField, ColorField)', () => {
-  it('server errors render and validationBehavior inheritance matches official behavior', {timeout: 120_000}, () => {
-    for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
-      rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+describe('built Form / FieldError backfill entries (NumberField, ColorField, CheckboxField, SwitchField, CheckboxGroup, RadioGroup)', () => {
+  it('server errors render and validationBehavior inheritance matches official behavior', {timeout: 300_000}, () => {
+    const release = acquireBundleBuildLock()
+    try {
+      for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
+        rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+      }
+      execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
+
+      const output = execFileSync(proc.execPath, ['--input-type=module'], {
+        cwd: repoRoot,
+        input: consumer,
+        encoding: 'utf8',
+        env: {...(proc as any).env},
+      })
+
+      const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
+        err1Text: string | null
+        err2Text: string | null
+        numberAriaRequired: string | null
+        numberHasNativeRequired: boolean | null
+        colorAriaRequired: string | null
+        colorHasNativeRequired: boolean | null
+        err5Text: string | null
+        err6Text: string | null
+        err7Text: string | null
+        err8Text: string | null
+      }
+
+      expect(result.err1Text).toBe('Server says no.')
+      expect(result.err2Text).toBe('Server says no.')
+      expect(result.numberAriaRequired).toBe('true')
+      expect(result.numberHasNativeRequired).toBe(false)
+      expect(result.colorAriaRequired).toBeNull()
+      expect(result.colorHasNativeRequired).toBe(true)
+      expect(result.err5Text).toBe('Server says no.')
+      expect(result.err6Text).toBe('Server says no.')
+      expect(result.err7Text).toBe('Server says no.')
+      expect(result.err8Text).toBe('Server says no.')
+    } finally {
+      release()
     }
-    execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
-
-    const output = execFileSync(proc.execPath, ['--input-type=module'], {
-      cwd: repoRoot,
-      input: consumer,
-      encoding: 'utf8',
-      env: {...(proc as any).env},
-    })
-
-    const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
-      err1Text: string | null
-      err2Text: string | null
-      numberAriaRequired: string | null
-      numberHasNativeRequired: boolean | null
-      colorAriaRequired: string | null
-      colorHasNativeRequired: boolean | null
-    }
-
-    expect(result.err1Text).toBe('Server says no.')
-    expect(result.err2Text).toBe('Server says no.')
-    expect(result.numberAriaRequired).toBe('true')
-    expect(result.numberHasNativeRequired).toBe(false)
-    expect(result.colorAriaRequired).toBeNull()
-    expect(result.colorHasNativeRequired).toBe(true)
   })
 })
