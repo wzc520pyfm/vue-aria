@@ -123,6 +123,7 @@ export function useFormValidation<T>(
       if (currentInput) {
         currentInput.removeEventListener('invalid', onInvalid)
         currentInput.removeEventListener('change', onChange)
+        currentInput.removeEventListener('input', applyNativeValidity)
         if (currentForm) {
           currentForm.removeEventListener('reset', onReset)
           if (originalReset) {
@@ -162,6 +163,7 @@ export function useFormValidation<T>(
 
       input.addEventListener('invalid', onInvalid)
       input.addEventListener('change', onChange)
+      input.addEventListener('input', applyNativeValidity)
       form?.addEventListener('reset', onReset)
     },
     {immediate: true, flush: 'post'},
@@ -171,6 +173,7 @@ export function useFormValidation<T>(
     if (currentInput) {
       currentInput.removeEventListener('invalid', onInvalid)
       currentInput.removeEventListener('change', onChange)
+      currentInput.removeEventListener('input', applyNativeValidity)
     }
     if (currentForm) {
       currentForm.removeEventListener('reset', onReset)

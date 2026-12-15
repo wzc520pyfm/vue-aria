@@ -4,8 +4,9 @@
  * adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc),
  * adapted for Vue. Channel field when `channel` is set, else hex field.
  * Contexts use Symbol.for so ColorField / Input / Group / Label / Text
- * entry bundles share one identity. Form / FieldError remain deferred —
- * no FieldErrorContext is provided.
+ * entry bundles share one identity. Provides FieldErrorContext with live
+ * validation getters. Per official, does not read FormContext and does not
+ * inherit Form's validationBehavior.
  */
 
 import {
@@ -34,6 +35,7 @@ import {
 } from 'vue-stately/useColorFieldState'
 import {GroupContextKey} from './Group'
 import {InputContextKey, LabelContextKey, TextContextKey} from './context'
+import {FieldErrorContextKey} from './FieldError'
 import {
   bindDom,
   localClassValue,
@@ -171,6 +173,8 @@ function provideFieldContexts(
     descriptionProps: Record<string, any>
     errorMessageProps: Record<string, any>
     isInvalid: boolean
+    validationErrors?: string[]
+    validationDetails?: any
   },
   inputRef: Ref<HTMLInputElement | null>,
   isDisabled: () => boolean,
@@ -196,6 +200,13 @@ function provideFieldContexts(
       errorMessage: fieldAria.errorMessageProps,
     },
   })
+
+  const fieldErrorCtx = {
+    get isInvalid() { return (fieldAria as any).isInvalid },
+    get validationErrors() { return (fieldAria as any).validationErrors },
+    get validationDetails() { return (fieldAria as any).validationDetails },
+  }
+  provide(FieldErrorContextKey, fieldErrorCtx as any)
 }
 
 const colorFieldPropDefs = {

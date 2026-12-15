@@ -4,6 +4,8 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import {dispatchClick, dispatchKey, dispatchPointer} from '../../../../test/dom-events'
 import {
   Button,
+  FieldError,
+  Form,
   Group,
   Input,
   Label,
@@ -349,5 +351,159 @@ describe('SearchField', () => {
     await click(getButton())
     expect(document.activeElement).toBe(input)
     wrapper.unmount()
+  })
+})
+
+describe('SearchField Form/FieldError integration', () => {
+  it('required + native validation inside Form: checkValidity surfaces FieldError and clears on valid input', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(SearchField as any, {name: 'q', isRequired: true}, () => [
+            h(Label as any, () => 'Search'),
+            h(Input as any),
+            h(Button as any, () => '✕'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const input = getInput()
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    const field = getField()
+    expect(field.getAttribute('data-invalid')).toBe('true')
+
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(err.id)
+
+    // Type a valid value then blur -> error clears.
+    input.focus()
+    input.value = 'Devon'
+    input.dispatchEvent(new Event('input', {bubbles: true}))
+    await tick()
+    input.dispatchEvent(new FocusEvent('blur', {bubbles: true}))
+    input.dispatchEvent(new Event('change', {bubbles: true}))
+    await tick(10)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    await tick(4)
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('inherits Form validationBehavior="aria" and field overrides Form', async () => {
+    // Form aria => field gets aria-required, no native required
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(SearchField as any, {name: 'q', isRequired: true}, () => [
+            h(Label as any, () => 'Search'),
+            h(Input as any),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const input = getInput()
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    // Field overrides Form: Form native (default) + field aria => aria-required
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {}, () => [
+          h(SearchField as any, {name: 'q', isRequired: true, validationBehavior: 'aria'}, () => [
+            h(Label as any, () => 'Search'),
+            h(Input as any),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const input2 = getInput()
+    expect(input2.hasAttribute('required')).toBe(false)
+    expect(input2.getAttribute('aria-required')).toBe('true')
+    wrapper2.unmount()
+    document.body.replaceChildren()
+
+    // Field overrides Form: Form aria + field native => native required
+    const wrapper3 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(SearchField as any, {name: 'q2', isRequired: true, validationBehavior: 'native'}, () => [
+            h(Label as any, () => 'Search'),
+            h(Input as any),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const input3 = getInput()
+    expect(input3.hasAttribute('required')).toBe(true)
+    expect(input3.getAttribute('aria-required')).toBeNull()
+    wrapper3.unmount()
+  })
+
+  it('shows server errors from Form validationErrors', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationErrors: {f: 'Server says no.'}}, () => [
+          h(SearchField as any, {name: 'f'}, () => [
+            h(Label as any, () => 'F'),
+            h(Input as any),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick(4)
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Server says no.')
+    wrapper.unmount()
+  })
+
+  it('without Form: FieldError not rendered when valid; with isInvalid it renders content', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(SearchField as any, {}, () => [
+          h(Label as any, () => 'Q'),
+          h(Input as any),
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(SearchField as any, {isInvalid: true}, () => [
+          h(Label as any, () => 'Q'),
+          h(Input as any),
+          h(FieldError as any, () => 'Nope'),
+        ])
+      },
+    }))
+    await tick()
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Nope')
+    wrapper2.unmount()
   })
 })

@@ -1,0 +1,189 @@
+/**
+ * Cross-entry identity test for Form / FieldError backfill (NumberField, ColorField).
+ * Runs against the built `dist/*.js` artifacts in a separate Node process
+ * (Vitest aliases point at source) with a jsdom DOM.
+ */
+import {describe, expect, it} from 'vitest'
+
+const nodeChild = 'node:child_process'
+const nodeFs = 'node:fs'
+const nodePath = 'node:path'
+const [{execFileSync}, {rmSync}, {join}] = await Promise.all([
+  import(nodeChild) as Promise<{execFileSync: (file: string, args: string[], options: Record<string, unknown>) => string}>,
+  import(nodeFs) as Promise<{rmSync: (path: string, options: {recursive: boolean, force: boolean}) => void}>,
+  import(nodePath) as Promise<{join: (...parts: string[]) => string}>,
+])
+const proc = (globalThis as unknown as {process: {cwd: () => string, execPath: string}}).process
+const repoRoot = proc.cwd()
+
+const consumer = `
+import {JSDOM} from 'jsdom'
+import {pathToFileURL} from 'node:url'
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', {url: 'http://localhost/'})
+const w = dom.window
+globalThis.window = w
+globalThis.document = w.document
+globalThis.HTMLElement = w.HTMLElement
+globalThis.HTMLInputElement = w.HTMLInputElement
+globalThis.HTMLTextAreaElement = w.HTMLTextAreaElement
+globalThis.HTMLFormElement = w.HTMLFormElement
+globalThis.Element = w.Element
+globalThis.Node = w.Node
+globalThis.SVGElement = w.SVGElement
+globalThis.MutationObserver = w.MutationObserver
+globalThis.getComputedStyle = w.getComputedStyle.bind(w)
+globalThis.requestAnimationFrame = (cb) => setTimeout(cb, 0)
+globalThis.cancelAnimationFrame = (id) => clearTimeout(id)
+globalThis.Event = w.Event
+globalThis.FocusEvent = w.FocusEvent
+globalThis.KeyboardEvent = w.KeyboardEvent
+globalThis.MouseEvent = w.MouseEvent
+
+const {createApp, h, nextTick} = await import('vue')
+
+const dist = (name) => pathToFileURL(process.cwd() + '/packages/vue-aria-components/dist/' + name).href
+const rootMod = await import(dist('index.js'))
+const formMod = await import(dist('Form.js'))
+const fieldErrorMod = await import(dist('FieldError.js'))
+const numberFieldMod = await import(dist('NumberField.js'))
+const colorFieldMod = await import(dist('ColorField.js'))
+
+async function tick(n = 4) {
+  for (let i = 0; i < n; i++) await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 10))
+}
+
+// 1) Server errors render in FieldError for NumberField across entries
+// (Form from dist/Form.js, NumberField from dist/NumberField.js, FieldError from index)
+const host1 = document.createElement('div')
+document.body.appendChild(host1)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {
+      validationErrors: {qty: 'Server says no.'},
+    }, () => [
+      h(numberFieldMod.NumberField, {name: 'qty'}, () => [
+        h(rootMod.Label, () => 'Qty'),
+        h(rootMod.Group, () => [
+          h(rootMod.Input),
+        ]),
+        h(rootMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host1)
+await tick()
+const form1 = host1.querySelector('form')
+form1.checkValidity()
+await tick()
+const err1 = host1.querySelector('.react-aria-FieldError')
+const err1Text = err1 ? err1.textContent : null
+
+// 2) Server errors render in FieldError for ColorField across different entries
+// (Form from index.js, ColorField from dist/ColorField.js, FieldError from dist/FieldError.js)
+const host2 = document.createElement('div')
+document.body.appendChild(host2)
+createApp({
+  setup() {
+    return () => h(rootMod.Form, {
+      validationErrors: {color: 'Server says no.'},
+    }, () => [
+      h(colorFieldMod.ColorField, {name: 'color'}, () => [
+        h(rootMod.Label, () => 'Color'),
+        h(rootMod.Group, () => [h(rootMod.Input)]),
+        h(fieldErrorMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host2)
+await tick()
+const form2 = host2.querySelector('form')
+form2.checkValidity()
+await tick()
+const err2 = host2.querySelector('.react-aria-FieldError')
+const err2Text = err2 ? err2.textContent : null
+
+// 3) NumberField inherits Form validationBehavior="aria" across entries (aria-required)
+const host3 = document.createElement('div')
+document.body.appendChild(host3)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {
+      validationBehavior: 'aria',
+    }, () => [
+      h(numberFieldMod.NumberField, {name: 'n', isRequired: true}, () => [
+        h(rootMod.Label, () => 'N'),
+        h(rootMod.Group, () => [h(rootMod.Input)]),
+        h(rootMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host3)
+await tick()
+const input3 = host3.querySelector('input')
+const numberAriaRequired = input3 ? input3.getAttribute('aria-required') : null
+const numberHasNativeRequired = input3 ? input3.hasAttribute('required') : null
+
+// 4) ColorField does NOT inherit Form validationBehavior="aria" (still required)
+const host4 = document.createElement('div')
+document.body.appendChild(host4)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {
+      validationBehavior: 'aria',
+    }, () => [
+      h(colorFieldMod.ColorField, {name: 'c', isRequired: true}, () => [
+        h(rootMod.Label, () => 'C'),
+        h(rootMod.Group, () => [h(rootMod.Input)]),
+        h(rootMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host4)
+await tick()
+const input4 = host4.querySelector('input')
+const colorAriaRequired = input4 ? input4.getAttribute('aria-required') : null
+const colorHasNativeRequired = input4 ? input4.hasAttribute('required') : null
+
+console.log(JSON.stringify({
+  err1Text,
+  err2Text,
+  numberAriaRequired,
+  numberHasNativeRequired,
+  colorAriaRequired,
+  colorHasNativeRequired,
+}))
+`
+
+describe('built Form / FieldError backfill entries (NumberField, ColorField)', () => {
+  it('server errors render and validationBehavior inheritance matches official behavior', {timeout: 120_000}, () => {
+    for (const pkg of ['vue-stately', 'vue-aria', 'vue-aria-components']) {
+      rmSync(join(repoRoot, 'packages', pkg, 'dist'), {recursive: true, force: true})
+    }
+    execFileSync('pnpm', ['build'], {cwd: repoRoot, stdio: 'inherit'})
+
+    const output = execFileSync(proc.execPath, ['--input-type=module'], {
+      cwd: repoRoot,
+      input: consumer,
+      encoding: 'utf8',
+      env: {...(proc as any).env},
+    })
+
+    const result = JSON.parse(output.trim().split('\n').at(-1)!) as {
+      err1Text: string | null
+      err2Text: string | null
+      numberAriaRequired: string | null
+      numberHasNativeRequired: boolean | null
+      colorAriaRequired: string | null
+      colorHasNativeRequired: boolean | null
+    }
+
+    expect(result.err1Text).toBe('Server says no.')
+    expect(result.err2Text).toBe('Server says no.')
+    expect(result.numberAriaRequired).toBe('true')
+    expect(result.numberHasNativeRequired).toBe(false)
+    expect(result.colorAriaRequired).toBeNull()
+    expect(result.colorHasNativeRequired).toBe(true)
+  })
+})
