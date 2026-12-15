@@ -12,6 +12,10 @@ import {
   CheckboxButton,
   CheckboxField,
   CheckboxGroup,
+  FieldError,
+  Form,
+  GridList,
+  GridListItem,
   Label,
   Text,
 } from 'vue-aria-components'
@@ -602,6 +606,458 @@ describe('Checkbox readonly focus ring', () => {
     await tick()
     expect(label.getAttribute('data-hovered')).toBeNull()
     expect(changes).toEqual([])
+    wrapper.unmount()
+  })
+})
+
+describe('Checkbox Form/FieldError integration', () => {
+  it('CheckboxField required + native validation: checkValidity surfaces FieldError and clears on input.click()', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, () => [
+              h(CheckboxField as any, {name: 'terms', isRequired: true}, () => [
+                h(CheckboxButton as any, null, () => 'Accept terms'),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    const field = document.querySelector('.react-aria-CheckboxField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(err.id)
+
+    // jsdom label clicks don't toggle checkbox; click the input directly.
+    input.click()
+    await tick(4)
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    const describedBy = input.getAttribute('aria-describedby')
+    expect(!describedBy || !describedBy.split(' ').includes(err.id)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('CheckboxGroup required + native validation: checkValidity surfaces FieldError and clears on input.click()', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, () => [
+              h(CheckboxGroup as any, {name: 'agree', isRequired: true}, () => [
+                h(Label as any, () => 'Terms'),
+                h(Checkbox as any, {value: 'terms'}, () => 'Accept terms'),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const group = document.querySelector('.react-aria-CheckboxGroup') as HTMLElement
+    const input = group.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    expect(group.getAttribute('data-invalid')).toBe('true')
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    const describedBy = group.getAttribute('aria-describedby') || input.getAttribute('aria-describedby') || ''
+    expect(describedBy.split(' ')).toContain(err.id)
+
+    input.click()
+    await tick(4)
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    const after = (group.getAttribute('aria-describedby') || '') + ' ' + (input.getAttribute('aria-describedby') || '')
+    expect(after.split(/\s+/).includes(err.id)).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('inherits Form validationBehavior="aria" and field/group overrides Form in both directions', async () => {
+    // Form aria => CheckboxField gets aria-required, no native required
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(CheckboxField as any, {name: 'a', isRequired: true}, () => [
+            h(CheckboxButton as any, null, () => 'A'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    let input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    // Form aria => CheckboxGroup items get aria-required, no native required
+    const wrapperG = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(CheckboxGroup as any, {name: 'g', isRequired: true}, () => [
+            h(Label as any, () => 'G'),
+            h(Checkbox as any, {value: 'a'}, () => 'A'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapperG.unmount()
+    document.body.replaceChildren()
+
+    // Field overrides Form: Form native + field aria => aria-required
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {}, () => [
+          h(CheckboxField as any, {name: 'b', isRequired: true, validationBehavior: 'aria'}, () => [
+            h(CheckboxButton as any, null, () => 'B'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper2.unmount()
+    document.body.replaceChildren()
+
+    // Field overrides Form: Form aria + field native => native required
+    const wrapper3 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(CheckboxField as any, {name: 'c', isRequired: true, validationBehavior: 'native'}, () => [
+            h(CheckboxButton as any, null, () => 'C'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(true)
+    expect(input.getAttribute('aria-required')).toBeNull()
+    wrapper3.unmount()
+    document.body.replaceChildren()
+
+    // Group overrides Form: Form aria + group native => native required
+    const wrapper4 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(CheckboxGroup as any, {name: 'd', isRequired: true, validationBehavior: 'native'}, () => [
+            h(Label as any, () => 'D'),
+            h(Checkbox as any, {value: 'a'}, () => 'A'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(true)
+    wrapper4.unmount()
+    document.body.replaceChildren()
+
+    // Group overrides Form: Form native + group aria => aria-required
+    const wrapper5 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {}, () => [
+          h(CheckboxGroup as any, {name: 'e', isRequired: true, validationBehavior: 'aria'}, () => [
+            h(Label as any, () => 'E'),
+            h(Checkbox as any, {value: 'a'}, () => 'A'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper5.unmount()
+  })
+
+  it('deprecated Checkbox inherits Form validationBehavior; standalone does not render FieldError; inside group inherits group FieldErrorContext', async () => {
+    // Deprecated Checkbox inherits Form (aria)
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(Checkbox as any, {name: 'x', isRequired: true}, () => 'X'),
+        ])
+      },
+    }))
+    await tick()
+    let input = document.querySelector('input[type="checkbox"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    // Standalone deprecated Checkbox with FieldError child: not rendered
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Checkbox as any, {isInvalid: true}, () => [
+          'X',
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper2.unmount()
+    document.body.replaceChildren()
+
+    // Deprecated Checkbox inside CheckboxGroup inherits group's FieldErrorContext
+    const wrapper3 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(CheckboxGroup as any, {name: 'agree', isRequired: true}, () => [
+            h(Label as any, () => 'Terms'),
+            h(Checkbox as any, {value: 'terms'}, () => [
+              'Accept',
+              h(FieldError as any),
+            ]),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+    // FieldError inside the deprecated Checkbox should render because it inherits the group's context
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    wrapper3.unmount()
+  })
+
+  it('CheckboxField inside CheckboxGroup does not render its own FieldError; group-level FieldError shows', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(CheckboxGroup as any, {name: 'agree', isRequired: true}, () => [
+            h(Label as any, () => 'Terms'),
+            h(CheckboxField as any, {value: 'terms'}, () => [
+              h(CheckboxButton as any, null, () => 'Accept'),
+              h(FieldError as any),
+            ]),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    const errors = Array.from(document.querySelectorAll('.react-aria-FieldError')) as HTMLElement[]
+    // Only the group-level FieldError should render (the one inside CheckboxField is suppressed by null context)
+    expect(errors.length).toBe(1)
+    // The rendered error should be a direct-ish child context of the group, not inside the field button area in a confusing way;
+    // but more importantly there is exactly one.
+    const group = document.querySelector('.react-aria-CheckboxGroup') as HTMLElement
+    expect(group.contains(errors[0])).toBe(true)
+    // Ensure the field's own FieldError was not rendered (only 1 total)
+    wrapper.unmount()
+  })
+
+  it('shows server errors and clears on input.click() (CheckboxField and CheckboxGroup)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationErrors: {terms: 'Server says no.', group: 'Group says no.'}}, () => [
+          h(CheckboxField as any, {name: 'terms'}, () => [
+            h(CheckboxButton as any, null, () => 'Accept'),
+            h(FieldError as any),
+          ]),
+          h(CheckboxGroup as any, {name: 'group'}, () => [
+            h(Label as any, () => 'Group'),
+            h(Checkbox as any, {value: 'a'}, () => 'A'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick(4)
+
+    const errors = Array.from(document.querySelectorAll('.react-aria-FieldError')) as HTMLElement[]
+    expect(errors.length).toBe(2)
+    expect(errors.map(e => e.textContent).sort()).toEqual(['Group says no.', 'Server says no.'])
+
+    // click CheckboxField input
+    const fieldInput = document.querySelector('.react-aria-CheckboxField input') as HTMLInputElement
+    fieldInput.click()
+    await tick(4)
+    const after = Array.from(document.querySelectorAll('.react-aria-FieldError')) as HTMLElement[]
+    expect(after.length).toBe(1)
+    expect(after[0].textContent).toBe('Group says no.')
+
+    // click group checkbox input
+    const groupInput = document.querySelector('.react-aria-CheckboxGroup input') as HTMLInputElement
+    groupInput.click()
+    await tick(4)
+    expect(document.querySelectorAll('.react-aria-FieldError').length).toBe(0)
+    wrapper.unmount()
+  })
+
+  it('validationBehavior="aria" + validate shows custom error (CheckboxField)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(CheckboxField as any, {name: 'terms', validationBehavior: 'aria', validate: (v: boolean) => v ? true : 'Must accept'}, () => [
+            h(CheckboxButton as any, null, () => 'Accept'),
+            h(FieldError as any),
+          ]),
+          h('button', {type: 'submit'}, 'Submit'),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    form.checkValidity()
+    // trigger submit to commit validation in aria mode
+    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}))
+    await tick(4)
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Must accept')
+    wrapper.unmount()
+  })
+
+  it('reset button clears FieldError (CheckboxField)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(CheckboxField as any, {name: 'terms', isRequired: true}, () => [
+            h(CheckboxButton as any, null, () => 'Accept'),
+            h(FieldError as any),
+          ]),
+          h('button', {type: 'reset'}, 'Reset'),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    const reset = document.querySelector('button[type="reset"]') as HTMLButtonElement
+    reset.click()
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('reset button clears FieldError (CheckboxGroup)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(CheckboxGroup as any, {name: 'agree', isRequired: true}, () => [
+            h(Label as any, () => 'Agree'),
+            h(Checkbox as any, {value: 'terms'}, () => 'Terms'),
+            h(FieldError as any),
+          ]),
+          h('button', {type: 'reset'}, 'Reset'),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    const reset = document.querySelector('button[type="reset"]') as HTMLButtonElement
+    reset.click()
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('without Form: behavior unchanged (FieldError not rendered when valid; with isInvalid renders content)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(CheckboxField as any, {name: 'terms'}, () => [
+          h(CheckboxButton as any, null, () => 'Accept'),
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(CheckboxField as any, {name: 'terms', isInvalid: true}, () => [
+          h(CheckboxButton as any, null, () => 'Accept'),
+          h(FieldError as any, null, () => 'Bad'),
+        ])
+      },
+    }))
+    await tick()
+    const field = document.querySelector('.react-aria-CheckboxField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Bad')
+    wrapper2.unmount()
+  })
+})
+
+describe('GridList selection checkbox regression', () => {
+  it('GridList with selectionMode multiple renders checkboxes that toggle', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(GridList as any, {'aria-label': 'Files', selectionMode: 'multiple'}, () => [
+          h(GridListItem as any, {id: 'a', textValue: 'A'}, () => [
+            h(Checkbox as any, {slot: 'selection'}),
+            'A',
+          ]),
+          h(GridListItem as any, {id: 'b', textValue: 'B'}, () => [
+            h(Checkbox as any, {slot: 'selection'}),
+            'B',
+          ]),
+        ])
+      },
+    }))
+    await tick(6)
+
+    const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"]')) as HTMLInputElement[]
+    expect(checkboxes.length).toBeGreaterThanOrEqual(2)
+    const first = checkboxes[0]
+    expect(first.checked).toBe(false)
+    first.click()
+    await tick(4)
+    expect(first.checked).toBe(true)
     wrapper.unmount()
   })
 })

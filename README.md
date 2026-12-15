@@ -400,6 +400,28 @@ Deviations from this brief (explicit):
 - `packages/vue-aria/src/form/useFormValidation.ts` was changed: an `input` event listener refreshes the pending native validity snapshot after edits, mirroring official react-aria `useFormValidation` which runs this in a `useLayoutEffect` with no dependency array (after every render). Without this, after typing a valid value the Vue port kept the stale invalid `nextValidation` (it only watched `[realtimeValidation.isInvalid, ref, validationBehavior]`), so `commitValidation()` on change/blur re-committed the stale invalid result and `FieldError` never cleared for the native-constraint path. Review fix: the `input` listener no longer calls `applyNativeValidity`, which rewrites the input's custom validity from `realtimeValidation`. It uses a separate `refreshOnInput` that, when realtime validation is valid, clears the input's custom validity only if it is set and the displayed validation is not a numeric constraint (`rangeOverflow` / `rangeUnderflow` / `stepMismatch`), then updates the pending snapshot from the input's native validity. When the displayed validation is a NumberField min/max/step result (`commitBehavior: 'validate'`), the refresh is skipped so the range error and `checkValidity() === false` are kept while the committed value stays out of range, matching `main`. Required-field `FieldError` still clears after typing a valid value. A hook-level regression test in `packages/vue-aria/src/numberfield/__tests__/useNumberField.test.ts` covers the review reproduction (`commitBehavior: 'validate'`, `maxValue: 100`, edit `150` to `150.`).
 - `ColorField`'s `FieldErrorContext` is provided inside `provideFieldContexts` (covers hex and channel) using live getters; no new Symbols were created and no validation values are snapshotted at setup.
 
+## Form / FieldError third slice (CheckboxField / CheckboxGroup / SwitchField / RadioGroup backfill)
+
+This slice wires `CheckboxField`, `CheckboxGroup`, `SwitchField`, and `RadioGroup` to the existing Form / FieldError surface (no new public exports).
+
+- `CheckboxGroup` reads `FormContext` for `validationBehavior` in official order (`prop/context ?? formContext?.validationBehavior ?? 'native'`) and provides a live `FieldErrorContext` (getters over `isInvalid` / `validationErrors` / `validationDetails` from `useCheckboxGroup`).
+- `CheckboxField` (standalone) reads `FormContext` for `validationBehavior` in the same order and provides a live `FieldErrorContext`. A `CheckboxField` inside a `CheckboxGroup` provides `null` for `FieldErrorContext` (group handles validation; no per-item FieldError), and its item validation behavior keeps passing through to the group item hook.
+- The deprecated `Checkbox` (standalone, outside a group) reads `FormContext` for `validationBehavior` but does **not** provide `FieldErrorContext`. The deprecated `Checkbox` inside a `CheckboxGroup` does not provide `FieldErrorContext` either, so it inherits the group's `FieldErrorContext`.
+- `SwitchField` reads `FormContext` for `validationBehavior` and provides a live `FieldErrorContext` (only when rendered as `SwitchField` / `as: 'field'`).
+- The deprecated `Switch` does **not** inherit Form `validationBehavior` and does **not** provide `FieldErrorContext` (keeps existing behavior).
+- No `FormValidationContext` / `useFormValidationState` / `useFormValidation` was made public.
+
+Still not wired to Form / FieldError: DateField, TimeField, DatePicker, DateRangePicker, Select, ComboBox.
+
+Deviations from this brief (explicit):
+- `packages/vue-aria/src/toggle/useToggle.ts` was changed (expected by the brief): `useSlotId` for the description/error message ids now receives a deps array `[
+  () => toValue(props.description as any) != null,
+  () => toValue(props.errorMessage as any) != null,
+  () => validationState.displayValidation.isInvalid || toValue(props.validationState) === 'invalid',
+  () => toValue(props.validationState),
+]`. The third item reads `validationState.displayValidation.isInvalid` (not `props.isInvalid`) so that a native `checkValidity()` / commit-driven invalid transition (where `displayValidation` becomes invalid but the `isInvalid` prop does not change) re-exposes the slot id and the `FieldError` id is referenced by `aria-describedby` on the same update. This is the same class of fix as the `useField.ts` `slotIdDeps` change from PR #35, but the invalidity source differs (`displayValidation` vs prop). No other `useToggle.ts` behavior was changed.
+- Added `packages/vue-aria-components/src/__tests__/FormBackfillToggle.bundle.test.ts` (cross-entry dist test) for CheckboxField / SwitchField / CheckboxGroup / RadioGroup server-error rendering across `dist` entries. No frozen files were modified.
+
 ## Development
 
 Requires [pnpm](https://pnpm.io/) 9.x (see `packageManager` and `engines.pnpm`).

@@ -232,8 +232,14 @@ export function useToggle(
   // Copied from useField because we don't want the label behavior that it provides.
   const descriptionId = useId('vue-aria-description')
   const errorMessageId = useId('vue-aria-error')
-  const resolvedDescriptionId = useSlotId(descriptionId)
-  const resolvedErrorMessageId = useSlotId(errorMessageId)
+  const slotIdDeps = [
+    () => toValue(props.description as any) != null,
+    () => toValue(props.errorMessage as any) != null,
+    () => validationState.displayValidation.isInvalid || toValue(props.validationState) === 'invalid',
+    () => toValue(props.validationState),
+  ]
+  const resolvedDescriptionId = useSlotId(descriptionId, slotIdDeps)
+  const resolvedErrorMessageId = useSlotId(errorMessageId, slotIdDeps)
 
   const descriptionProps: Record<string, any> = {}
   Object.defineProperties(descriptionProps, {

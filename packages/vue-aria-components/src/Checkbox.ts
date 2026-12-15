@@ -8,9 +8,11 @@
  * Because Vue setup cannot conditionally call `useCheckbox` vs
  * `useCheckboxGroupItem`, the field/wrapper components split into inner
  * `*Group` / `*Solo` components that each call exactly one hook set.
- * Form / FieldError remain deferred: `validationBehavior` defaults to
- * `'native'` and FieldError cases are covered with native validity +
- * `Text slot="errorMessage"` / `isInvalid`.
+ * Form / FieldError wired: `validationBehavior` falls back to FormContext
+ * (component / context prop wins, then Form, then `'native'`), and
+ * CheckboxGroup / standalone CheckboxField provide `FieldErrorContext`.
+ * A CheckboxField inside a CheckboxGroup provides `null` (group handles
+ * validation). The deprecated Checkbox does not provide FieldErrorContext.
  */
 
 import {
@@ -38,6 +40,8 @@ import {filterDOMProps} from '../../vue-aria/src/utils/filterDOMProps'
 import {LabelContextKey, TextContextKey} from './context'
 import {DEFAULT_SLOT} from './defaultSlot'
 import {readAriaProp} from './toolbarDom'
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 /** Vue camelizes `aria-*` prop keys on the props object; read both forms. */
 function ariaFromProps(props: Record<string, any>, key: string) {
@@ -410,14 +414,14 @@ export const CheckboxGroup = defineComponent({
   },
   emits: ['change'],
   setup(props, {slots, attrs, emit}) {
-    // No FormContext yet (Form is deferred): default to 'native' at the
-    // component level (the hook default stays 'aria'). Official
-    // `useContextProps(props, ref, CheckboxGroupContext)`: context values fill
-    // in props left undefined. The merged view is lazy — the getter chain
-    // stays live for the hooks.
+    // Official `useContextProps(props, ref, CheckboxGroupContext)`: context
+    // values fill in props left undefined. The merged view is lazy — the
+    // getter chain stays live for the hooks.
     const groupCtx = inject(CheckboxGroupContextKey, undefined)
+    const formContext = inject(FormContextKey, null)
     const merged = contextProps(props as any, groupCtx)
-    const validationBehavior = () => ((merged as any).validationBehavior ?? 'native') as 'aria' | 'native'
+    const validationBehavior = () =>
+      (((merged as any).validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native')
 
     // Detect a top-level <Label> in the default slot so the group is labeled
     // via aria-labelledby instead of aria-label.
@@ -458,6 +462,11 @@ export const CheckboxGroup = defineComponent({
         errorMessage: groupAria.errorMessageProps,
       },
     })
+    provide(FieldErrorContextKey, {
+      get isInvalid() { return (groupAria as any).isInvalid },
+      get validationErrors() { return (groupAria as any).validationErrors },
+      get validationDetails() { return (groupAria as any).validationDetails },
+    } as any)
 
     return () => {
       const values: CheckboxGroupRenderProps = {
@@ -684,6 +693,8 @@ const CheckboxFieldGroup = defineComponent({
     )
 
     provideCheckboxFieldContexts(aria as any, inputRef, props, 'react-aria-CheckboxButton')
+    // Group handles validation; do not surface per-item FieldError.
+    provide(FieldErrorContextKey, null)
 
     return () => renderCheckboxFieldDom(aria as any, props, attrs as any, slots.default)
   },
@@ -699,7 +710,9 @@ const CheckboxFieldSolo = defineComponent({
   props: checkboxFieldBaseProps,
   emits: ['change'],
   setup(props, {slots, attrs, emit}) {
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () =>
+      (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
     const inputRef = mergedInputRef(props.inputRef)
 
     const state = useToggleState({
@@ -734,6 +747,11 @@ const CheckboxFieldSolo = defineComponent({
     )
 
     provideCheckboxFieldContexts(aria as any, inputRef, props, 'react-aria-CheckboxButton')
+    provide(FieldErrorContextKey, {
+      get isInvalid() { return (aria as any).isInvalid },
+      get validationErrors() { return (aria as any).validationErrors },
+      get validationDetails() { return (aria as any).validationDetails },
+    } as any)
 
     return () => renderCheckboxFieldDom(aria as any, props, attrs as any, slots.default)
   },
@@ -838,7 +856,9 @@ const CheckboxSoloInner = defineComponent({
   props: checkboxFieldBaseProps,
   emits: ['change'],
   setup(props, {slots, attrs, emit}) {
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () =>
+      (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
     const inputRef = mergedInputRef(props.inputRef)
 
     const state = useToggleState({

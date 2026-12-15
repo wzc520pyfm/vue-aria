@@ -8,6 +8,8 @@ import {mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {dispatchKey, dispatchPointer} from '../../../../test/dom-events'
 import {
+  FieldError,
+  Form,
   I18nProvider,
   Label,
   Radio,
@@ -424,5 +426,190 @@ describe('RadioButton readonly focus ring', () => {
     expect(button.getAttribute('data-hovered')).toBeNull()
     expect(changes).toEqual([])
     wrapper.unmount()
+  })
+})
+
+describe('RadioGroup Form/FieldError integration', () => {
+  it('required + native validation: checkValidity surfaces FieldError and clears on input.click()', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, () => [
+              h(RadioGroup as any, {name: 'pet', isRequired: true}, () => [
+                h(Label as any, () => 'Pet'),
+                h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+                h(Radio as any, {value: 'cats'}, () => 'Cats'),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const group = document.querySelector('.react-aria-RadioGroup') as HTMLElement
+    const input = group.querySelector('input[type="radio"]') as HTMLInputElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    expect(group.getAttribute('data-invalid')).toBe('true')
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    const describedBy = group.getAttribute('aria-describedby') || input.getAttribute('aria-describedby') || ''
+    expect(describedBy.split(' ')).toContain(err.id)
+
+    input.click()
+    await tick(4)
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    const after = (group.getAttribute('aria-describedby') || '') + ' ' + (input.getAttribute('aria-describedby') || '')
+    expect(after.split(/\s+/).includes(err.id)).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('inherits Form validationBehavior="aria" and group overrides Form in both directions', async () => {
+    // Form aria => radiogroup has aria-required, inputs no required
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(RadioGroup as any, {name: 'pet', isRequired: true}, () => [
+            h(Label as any, () => 'Pet'),
+            h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const group = document.querySelector('[role="radiogroup"]') as HTMLElement
+    let input = document.querySelector('input[type="radio"]') as HTMLInputElement
+    expect(group.getAttribute('aria-required')).toBe('true')
+    expect(input.hasAttribute('required')).toBe(false)
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    // Group overrides Form: Form native + group aria => aria-required on group
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {}, () => [
+          h(RadioGroup as any, {name: 'pet', isRequired: true, validationBehavior: 'aria'}, () => [
+            h(Label as any, () => 'Pet'),
+            h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    const group2 = document.querySelector('[role="radiogroup"]') as HTMLElement
+    input = document.querySelector('input[type="radio"]') as HTMLInputElement
+    expect(group2.getAttribute('aria-required')).toBe('true')
+    expect(input.hasAttribute('required')).toBe(false)
+    wrapper2.unmount()
+    document.body.replaceChildren()
+
+    // Group overrides Form: Form aria + group native => native required on inputs
+    const wrapper3 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(RadioGroup as any, {name: 'pet', isRequired: true, validationBehavior: 'native'}, () => [
+            h(Label as any, () => 'Pet'),
+            h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input[type="radio"]') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(true)
+    wrapper3.unmount()
+  })
+
+  it('shows server errors and clears on input.click()', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationErrors: {pet: 'Server says no.'}}, () => [
+          h(RadioGroup as any, {name: 'pet'}, () => [
+            h(Label as any, () => 'Pet'),
+            h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+            h(Radio as any, {value: 'cats'}, () => 'Cats'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick(4)
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Server says no.')
+
+    const input = document.querySelector('input[type="radio"]') as HTMLInputElement
+    input.click()
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('reset button clears FieldError', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(RadioGroup as any, {name: 'pet', isRequired: true}, () => [
+            h(Label as any, () => 'Pet'),
+            h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+            h(FieldError as any),
+          ]),
+          h('button', {type: 'reset'}, 'Reset'),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    ;(document.querySelector('button[type="reset"]') as HTMLButtonElement).click()
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('without Form: behavior unchanged (FieldError not rendered when valid; with isInvalid renders content)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(RadioGroup as any, {name: 'pet'}, () => [
+          h(Label as any, () => 'Pet'),
+          h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(RadioGroup as any, {name: 'pet', isInvalid: true}, () => [
+          h(Label as any, () => 'Pet'),
+          h(Radio as any, {value: 'dogs'}, () => 'Dogs'),
+          h(FieldError as any, null, () => 'Bad'),
+        ])
+      },
+    }))
+    await tick()
+    const group = document.querySelector('.react-aria-RadioGroup') as HTMLElement
+    expect(group.getAttribute('data-invalid')).toBe('true')
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Bad')
+    wrapper2.unmount()
   })
 })

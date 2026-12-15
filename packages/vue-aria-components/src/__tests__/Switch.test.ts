@@ -8,6 +8,8 @@ import {mount} from '@vue/test-utils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {dispatchKey, dispatchPointer} from '../../../../test/dom-events'
 import {
+  FieldError,
+  Form,
   Label,
   Switch,
   SwitchButton,
@@ -294,5 +296,230 @@ describe('Switch readonly focus ring', () => {
     expect(button.getAttribute('data-hovered')).toBeNull()
     expect(changes).toEqual([])
     wrapper.unmount()
+  })
+})
+
+describe('SwitchField Form/FieldError integration', () => {
+  it('required + native validation: checkValidity surfaces FieldError and clears on input.click()', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, () => [
+              h(SwitchField as any, {name: 'terms', isRequired: true}, () => [
+                h(SwitchButton as any, null, () => 'Accept terms'),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const input = document.querySelector('input') as HTMLInputElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+
+    const field = document.querySelector('.react-aria-SwitchField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    expect(input.getAttribute('aria-describedby')!.split(' ')).toContain(err.id)
+
+    input.click()
+    await tick(4)
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    const describedBy = input.getAttribute('aria-describedby')
+    expect(!describedBy || !describedBy.split(' ').includes(err.id)).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('inherits Form validationBehavior="aria" and field overrides Form in both directions', async () => {
+    // Form aria => SwitchField gets aria-required, no native required
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(SwitchField as any, {name: 'a', isRequired: true}, () => [
+            h(SwitchButton as any, null, () => 'A'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    let input = document.querySelector('input') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    // Field overrides Form: Form native + field aria => aria-required
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {}, () => [
+          h(SwitchField as any, {name: 'b', isRequired: true, validationBehavior: 'aria'}, () => [
+            h(SwitchButton as any, null, () => 'B'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(false)
+    expect(input.getAttribute('aria-required')).toBe('true')
+    wrapper2.unmount()
+    document.body.replaceChildren()
+
+    // Field overrides Form: Form aria + field native => native required
+    const wrapper3 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(SwitchField as any, {name: 'c', isRequired: true, validationBehavior: 'native'}, () => [
+            h(SwitchButton as any, null, () => 'C'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick()
+    input = document.querySelector('input') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(true)
+    expect(input.getAttribute('aria-required')).toBeNull()
+    wrapper3.unmount()
+  })
+
+  it('deprecated Switch does not inherit Form validationBehavior and does not render standalone FieldError', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationBehavior: 'aria'}, () => [
+          h(Switch as any, {name: 'x', isRequired: true}, () => 'X'),
+        ])
+      },
+    }))
+    await tick()
+    const input = document.querySelector('input') as HTMLInputElement
+    expect(input.hasAttribute('required')).toBe(true)
+    expect(input.getAttribute('aria-required')).toBeNull()
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    // Standalone deprecated Switch with FieldError child: not rendered
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Switch as any, {isInvalid: true}, () => [
+          'X',
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper2.unmount()
+  })
+
+  it('shows server errors and clears on input.click()', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {validationErrors: {terms: 'Server says no.'}}, () => [
+          h(SwitchField as any, {name: 'terms'}, () => [
+            h(SwitchButton as any, null, () => 'Accept'),
+            h(FieldError as any),
+          ]),
+        ])
+      },
+    }))
+    await tick(4)
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Server says no.')
+
+    const input = document.querySelector('input') as HTMLInputElement
+    input.click()
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('validationBehavior="aria" + validate shows custom error', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(SwitchField as any, {name: 'terms', validationBehavior: 'aria', validate: (v: boolean) => v ? true : 'Must accept'}, () => [
+            h(SwitchButton as any, null, () => 'Accept'),
+            h(FieldError as any),
+          ]),
+          h('button', {type: 'submit'}, 'Submit'),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}))
+    await tick(4)
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Must accept')
+    wrapper.unmount()
+  })
+
+  it('reset button clears FieldError', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(Form as any, {'data-testid': 'form'}, () => [
+          h(SwitchField as any, {name: 'terms', isRequired: true}, () => [
+            h(SwitchButton as any, null, () => 'Accept'),
+            h(FieldError as any),
+          ]),
+          h('button', {type: 'reset'}, 'Reset'),
+        ])
+      },
+    }))
+    await tick()
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    expect(form.checkValidity()).toBe(false)
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    ;(document.querySelector('button[type="reset"]') as HTMLButtonElement).click()
+    await tick(4)
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+  })
+
+  it('without Form: behavior unchanged (FieldError not rendered when valid; with isInvalid renders content)', async () => {
+    const wrapper = mountInDoc(defineComponent({
+      setup() {
+        return () => h(SwitchField as any, {name: 'terms'}, () => [
+          h(SwitchButton as any, null, () => 'Accept'),
+          h(FieldError as any),
+        ])
+      },
+    }))
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+    wrapper.unmount()
+    document.body.replaceChildren()
+
+    const wrapper2 = mountInDoc(defineComponent({
+      setup() {
+        return () => h(SwitchField as any, {name: 'terms', isInvalid: true}, () => [
+          h(SwitchButton as any, null, () => 'Accept'),
+          h(FieldError as any, null, () => 'Bad'),
+        ])
+      },
+    }))
+    await tick()
+    const field = document.querySelector('.react-aria-SwitchField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toBe('Bad')
+    wrapper2.unmount()
   })
 })

@@ -6,8 +6,9 @@
  * input is hidden with `VisuallyHidden` (`elementType` span), group labels use
  * `elementType: 'span'`, the RadioGroup is a `div`, and children render
  * directly (SharedElementTransition / SelectionIndicator are out of scope).
- * Form / FieldError remain deferred: `validationBehavior` defaults to
- * `'native'`.
+ * Form / FieldError wired: `validationBehavior` falls back to FormContext
+ * (component / context prop wins, then Form, then `'native'`), and
+ * RadioGroup provides `FieldErrorContext`.
  */
 
 import {
@@ -29,6 +30,8 @@ import {mergeProps} from 'vue-aria'
 // Internal (not on the public barrel) — tsup inlines it at build time.
 import {filterDOMProps} from '../../vue-aria/src/utils/filterDOMProps'
 import {LabelContextKey, TextContextKey} from './context'
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 export const RadioGroupStateContextKey: InjectionKey<RadioGroupState | null> = Symbol(
   'vue-aria-components.RadioGroupStateContext',
@@ -345,14 +348,14 @@ export const RadioGroup = defineComponent({
   },
   emits: ['change'],
   setup(props, {slots, attrs, emit}) {
-    // No FormContext yet (Form is deferred): default to 'native' at the
-    // component level (the hook default stays 'aria'). Official
-    // `useContextProps(props, ref, RadioGroupContext)`: context values fill in
-    // props left undefined. The merged view is lazy — the getter chain stays
-    // live for the hooks.
+    // Official `useContextProps(props, ref, RadioGroupContext)`: context
+    // values fill in props left undefined. The merged view is lazy — the
+    // getter chain stays live for the hooks.
     const groupCtx = inject(RadioGroupContextKey, undefined)
+    const formContext = inject(FormContextKey, null)
     const merged = contextProps(props as any, groupCtx)
-    const validationBehavior = () => ((merged as any).validationBehavior ?? 'native') as 'aria' | 'native'
+    const validationBehavior = () =>
+      (((merged as any).validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native')
 
     // Detect a top-level <Label> in the default slot so the group is labeled
     // via aria-labelledby instead of aria-label.
@@ -393,6 +396,11 @@ export const RadioGroup = defineComponent({
         errorMessage: groupAria.errorMessageProps,
       },
     })
+    provide(FieldErrorContextKey, {
+      get isInvalid() { return (groupAria as any).isInvalid },
+      get validationErrors() { return (groupAria as any).validationErrors },
+      get validationDetails() { return (groupAria as any).validationDetails },
+    } as any)
 
     return () => {
       const values: RadioGroupRenderProps = {
