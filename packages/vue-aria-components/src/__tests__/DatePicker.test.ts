@@ -973,15 +973,15 @@ describe('DatePicker (single-value)', () => {
     wrapper.unmount()
   })
 
-  it('exposes root and subpath exports and no Form/FieldError stubs', () => {
+  it('exposes root and subpath exports and Form/FieldError public exports', () => {
     expect(typeof (components as any).DatePicker).toBe('object')
     expect((components as any).DatePickerContext).toBeDefined()
     expect((components as any).DatePickerStateContext).toBeDefined()
     expect(typeof (components as any).DateRangePicker).toBe('object')
     expect((components as any).DateRangePickerContext).toBeDefined()
     expect((components as any).DateRangePickerStateContext).toBeDefined()
-    expect((components as any).FieldError).toBeUndefined()
-    expect((components as any).Form).toBeUndefined()
+    expect((components as any).FieldError).toBeDefined()
+    expect((components as any).Form).toBeDefined()
     expect(DatePickerSubpath).toBe((components as any).DatePicker)
     expect(typeof (vueAria as any).useDatePicker).toBe('function')
     expect(useDatePickerSubpath).toBe((vueAria as any).useDatePicker)

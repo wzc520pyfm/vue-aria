@@ -463,10 +463,6 @@ describe('vue-aria main entry', () => {
       'useFormValidation',
       'useFormValidationState',
       'FormValidationContext',
-      'Form',
-      'FormContext',
-      'FieldError',
-      'FieldErrorContext',
       'useEvent',
       'SelectionIndicator',
       'SharedElementTransition',
@@ -515,6 +511,10 @@ describe('vue-aria main entry', () => {
     expect(vueAriaComponentsRoot).toHaveProperty('GridListItem')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListSection')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListHeader')
+    expect(vueAriaComponentsRoot).toHaveProperty('Form')
+    expect(vueAriaComponentsRoot).toHaveProperty('FormContext')
+    expect(vueAriaComponentsRoot).toHaveProperty('FieldError')
+    expect(vueAriaComponentsRoot).toHaveProperty('FieldErrorContext')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListLoadMoreItem')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListContext')
     expect(vueAriaComponentsRoot).toHaveProperty('GridListHeaderContext')

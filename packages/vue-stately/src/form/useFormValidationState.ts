@@ -3,11 +3,13 @@
  * (`packages/react-stately/src/form/useFormValidationState.ts` at
  * adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc),
  * adapted for Vue. Internal — official does not export it publicly either.
- * This slice has no Form, so there is no FormValidationContext and no server
- * errors: those paths collapse away.
+ *
+ * This slice restores the private FormValidationContext server-error path
+ * (wired by Form). Outside a Form, the injected default is an empty object and
+ * there are no server errors.
  */
 
-import {computed, ref, toValue, type MaybeRefOrGetter} from 'vue'
+import {computed, hasInjectionContext, inject, ref, toValue, watch, type InjectionKey, type MaybeRefOrGetter} from 'vue'
 
 export interface ValidationResult {
   isInvalid: boolean
@@ -44,6 +46,22 @@ export const DEFAULT_VALIDATION_RESULT: ValidationResult = {
 export type ValidationFunction<T> = (
   value: T,
 ) => true | string | string[] | null | undefined
+
+export type ValidationErrors = Record<string, string | string[]>
+
+export interface FormValidationContextValue {
+  /** Live validation errors provided by a surrounding Form. */
+  readonly validationErrors: ValidationErrors
+}
+
+// Symbol.for so Form (vue-aria-components, inlined per entry by tsup) and
+// useFormValidationState (vue-stately, inlined per entry) share one key.
+export const FormValidationContextKey: InjectionKey<FormValidationContextValue> =
+  Symbol.for('vue-aria.FormValidationContext')
+
+const DEFAULT_FORM_VALIDATION_CONTEXT: FormValidationContextValue = {
+  validationErrors: {},
+}
 
 /**
  * Private prop carrying a parent validation state (e.g. DatePicker) that the
@@ -83,6 +101,7 @@ export function useFormValidationState<T>(props: FormValidationProps<T>): FormVa
   const parent = (props as any)[privateValidationStateProp] as FormValidationState | undefined
   if (parent) {
     // Live delegation — never snapshot the parent's validation state.
+    // Official: this branch does NOT read server errors.
     return {
       get realtimeValidation() {
         return parent.realtimeValidation
@@ -95,6 +114,11 @@ export function useFormValidationState<T>(props: FormValidationProps<T>): FormVa
       commitValidation: () => parent.commitValidation(),
     }
   }
+
+  // inject() warns/returns undefined outside component setup (e.g. direct hook tests).
+  const formContext = hasInjectionContext()
+    ? inject(FormValidationContextKey, DEFAULT_FORM_VALIDATION_CONTEXT) ?? DEFAULT_FORM_VALIDATION_CONTEXT
+    : DEFAULT_FORM_VALIDATION_CONTEXT
 
   // If the isInvalid prop is controlled, update validation result in realtime.
   // Backward compatibility (official): `validationState: 'invalid'` is treated
@@ -134,6 +158,38 @@ export function useFormValidationState<T>(props: FormValidationProps<T>): FormVa
     return builtin ?? null
   })
 
+  // Get relevant server errors from the form.
+  const serverErrors = computed<ValidationErrors>(() => formContext.validationErrors ?? {})
+  const serverErrorMessages = computed<string[]>(() => {
+    const name = toValue(props.name)
+    const errors = serverErrors.value
+    if (name) {
+      return Array.isArray(name)
+        ? name.flatMap((n) => asArray(errors[n]))
+        : asArray(errors[name as string])
+    }
+    return []
+  })
+
+  // Show server errors when the form gets a new value, and clear when the user changes the value.
+  const lastServerErrors = ref<ValidationErrors>(serverErrors.value)
+  const isServerErrorCleared = ref(false)
+  watch(
+    serverErrors,
+    (value) => {
+      // Reference change => show server errors again (official).
+      if (value !== lastServerErrors.value) {
+        lastServerErrors.value = value
+        isServerErrorCleared.value = false
+      }
+    },
+    {flush: 'sync'},
+  )
+
+  const serverError = computed<ValidationResult | null>(() =>
+    getValidationResult(isServerErrorCleared.value ? [] : serverErrorMessages.value),
+  )
+
   // Track the next validation state in a ref until commitValidation is called.
   const nextValidation = ref<ValidationResult>(DEFAULT_VALIDATION_RESULT)
   const currentValidity = ref<ValidationResult>(DEFAULT_VALIDATION_RESULT)
@@ -145,6 +201,7 @@ export function useFormValidationState<T>(props: FormValidationProps<T>): FormVa
   const realtimeValidation = computed<ValidationResult>(
     () =>
       controlledError.value ||
+      serverError.value ||
       clientError.value ||
       builtinValidation.value ||
       DEFAULT_VALIDATION_RESULT,
@@ -153,8 +210,9 @@ export function useFormValidationState<T>(props: FormValidationProps<T>): FormVa
   const displayValidation = computed<ValidationResult>(
     () =>
       validationBehavior.value === 'native'
-        ? controlledError.value || currentValidity.value
+        ? controlledError.value || serverError.value || currentValidity.value
         : controlledError.value ||
+          serverError.value ||
           clientError.value ||
           builtinValidation.value ||
           currentValidity.value,
@@ -185,14 +243,16 @@ export function useFormValidationState<T>(props: FormValidationProps<T>): FormVa
       if (!isEqualCurrent(error)) {
         currentValidity.value = error
       }
+      isServerErrorCleared.value = true
     },
     commitValidation() {
-      // Commit validation state so the user sees it on blur/change/submit.
+      // Commit validation state so the user sees it on blur/change/submit. Also clear any server errors.
       const error =
         clientError.value || builtinValidation.value || nextValidation.value
       if (!isEqualCurrent(error)) {
         currentValidity.value = error
       }
+      isServerErrorCleared.value = true
     },
   }
 }

@@ -818,8 +818,6 @@ describe('DateField slice', () => {
     expect((components as any).Group).toBeDefined()
     expect((components as any).GroupContext).toBeDefined()
     for (const name of [
-      'FieldError',
-      'Form',
       'HiddenDateInput',
       'Segment',
     ]) {
