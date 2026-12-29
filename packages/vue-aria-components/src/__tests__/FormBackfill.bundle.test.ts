@@ -53,6 +53,8 @@ const colorFieldMod = await import(dist('ColorField.js'))
 const checkboxMod = await import(dist('Checkbox.js'))
 const switchMod = await import(dist('Switch.js'))
 const radioGroupMod = await import(dist('RadioGroup.js'))
+const dateFieldMod = await import(dist('DateField.js'))
+const timeFieldMod = await import(dist('TimeField.js'))
 
 async function tick(n = 4) {
   for (let i = 0; i < n; i++) await nextTick()
@@ -221,6 +223,42 @@ await tick()
 const err8 = host8.querySelector('.react-aria-FieldError')
 const err8Text = err8 ? err8.textContent : null
 
+// 9) DateField: Form from dist/Form.js, DateField from dist/DateField.js, FieldError from dist/FieldError.js
+const host9 = document.createElement('div')
+document.body.appendChild(host9)
+createApp({
+  setup() {
+    return () => h(formMod.Form, {validationErrors: {date: 'Server says no.'}}, () => [
+      h(dateFieldMod.DateField, {name: 'date'}, () => [
+        h(rootMod.Label, () => 'Date'),
+        h(dateFieldMod.DateInput, null, {default: (segment) => h(dateFieldMod.DateSegment, {segment})}),
+        h(fieldErrorMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host9)
+await tick()
+const err9 = host9.querySelector('.react-aria-FieldError')
+const err9Text = err9 ? err9.textContent : null
+
+// 10) TimeField: Form from index, TimeField from dist/TimeField.js, FieldError from dist/FieldError.js
+const host10 = document.createElement('div')
+document.body.appendChild(host10)
+createApp({
+  setup() {
+    return () => h(rootMod.Form, {validationErrors: {time: 'Server says no.'}}, () => [
+      h(timeFieldMod.TimeField, {name: 'time'}, () => [
+        h(rootMod.Label, () => 'Time'),
+        h(dateFieldMod.DateInput, null, {default: (segment) => h(dateFieldMod.DateSegment, {segment})}),
+        h(fieldErrorMod.FieldError),
+      ]),
+    ])
+  },
+}).mount(host10)
+await tick()
+const err10 = host10.querySelector('.react-aria-FieldError')
+const err10Text = err10 ? err10.textContent : null
+
 console.log(JSON.stringify({
   err1Text,
   err2Text,
@@ -232,6 +270,8 @@ console.log(JSON.stringify({
   err6Text,
   err7Text,
   err8Text,
+  err9Text,
+  err10Text,
 }))
 `
 
@@ -262,6 +302,8 @@ describe('built Form / FieldError backfill entries (NumberField, ColorField, Che
         err6Text: string | null
         err7Text: string | null
         err8Text: string | null
+        err9Text: string | null
+        err10Text: string | null
       }
 
       expect(result.err1Text).toBe('Server says no.')
@@ -274,6 +316,8 @@ describe('built Form / FieldError backfill entries (NumberField, ColorField, Che
       expect(result.err6Text).toBe('Server says no.')
       expect(result.err7Text).toBe('Server says no.')
       expect(result.err8Text).toBe('Server says no.')
+      expect(result.err9Text).toBe('Server says no.')
+      expect(result.err10Text).toBe('Server says no.')
     } finally {
       release()
     }

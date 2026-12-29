@@ -3,8 +3,9 @@
  * `DateInput`, and `DateSegment`)
  * (`packages/react-aria-components/src/DateField.tsx` at
  * adobe/react-spectrum@740c6c5c4a717ca8c82fc4d15d199f6166cd42dc),
- * adapted for Vue: `FieldError`/`Form`/`FormContext` and the deferred
- * DatePicker/DateRangePicker branches are intentionally out of scope, context
+ * adapted for Vue. `DateField` and `TimeField` read `FormContext` for
+ * `validationBehavior` and provide live `FieldErrorContext` at the field root;
+ * the deferred DatePicker/DateRangePicker branches remain out of scope. Context
  * values keep live getters instead of spread snapshots, and Hero UI data-*
  * attributes are emitted locally as "true" strings.
  */
@@ -39,6 +40,8 @@ import {
   LabelContextKey,
   TextContextKey,
 } from './context'
+import {FormContextKey} from './Form'
+import {FieldErrorContextKey} from './FieldError'
 
 export interface DateFieldRenderProps {
   /** State of the date field. */
@@ -350,7 +353,8 @@ export const DateField = defineComponent({
   emits: ['change', 'focuschange'],
   setup(props, {slots, attrs, emit}) {
     const locale = useLocale()
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () => (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
 
     // Pass live getters rather than spreading Vue props: spreading snapshots
     // controlled inputs (value/defaultValue/min/max/etc.) at setup, so later
@@ -401,6 +405,13 @@ export const DateField = defineComponent({
       DateFieldStateContextKey,
     )
 
+    const fieldErrorCtx = {
+      get isInvalid() { return (fieldAria as any).isInvalid },
+      get validationErrors() { return (fieldAria as any).validationErrors },
+      get validationDetails() { return (fieldAria as any).validationDetails },
+    }
+    provide(FieldErrorContextKey, fieldErrorCtx as any)
+
     return () => [
       renderField(props, attrs as Record<string, any>, slots, 'react-aria-DateField', state as any),
       h(HiddenDateInput, {
@@ -448,7 +459,8 @@ export const TimeField = defineComponent({
   emits: ['change', 'focuschange'],
   setup(props, {slots, attrs, emit}) {
     const locale = useLocale()
-    const validationBehavior = () => (props.validationBehavior ?? 'native') as 'aria' | 'native'
+    const formContext = inject(FormContextKey, null)
+    const validationBehavior = () => (props.validationBehavior ?? formContext?.validationBehavior ?? 'native') as 'aria' | 'native'
 
     const state = useTimeFieldState({
       ...fieldStateProps(props, locale, validationBehavior),
@@ -492,6 +504,13 @@ export const TimeField = defineComponent({
       inputRef,
       TimeFieldStateContextKey,
     )
+
+    const fieldErrorCtx = {
+      get isInvalid() { return (fieldAria as any).isInvalid },
+      get validationErrors() { return (fieldAria as any).validationErrors },
+      get validationDetails() { return (fieldAria as any).validationDetails },
+    }
+    provide(FieldErrorContextKey, fieldErrorCtx as any)
 
     return () =>
       renderField(props, attrs as Record<string, any>, slots, 'react-aria-TimeField', state as any)

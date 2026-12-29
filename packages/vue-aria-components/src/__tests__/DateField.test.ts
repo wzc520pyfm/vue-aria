@@ -14,6 +14,8 @@ import {
   DateInput,
   DateSegment,
   DateFieldContext,
+  FieldError,
+  Form,
   Group,
   I18nProvider,
   Label,
@@ -850,5 +852,360 @@ describe('DateField slice', () => {
     ]) {
       expect((vueStately as any)[name], name).toBeUndefined()
     }
+  })
+})
+
+describe('DateField / TimeField Form/FieldError integration', () => {
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  function getNamedInput(name: string, excludeHiddenDateInputContainer = false): HTMLInputElement {
+    const inputs = Array.from(document.querySelectorAll(`input[name="${name}"]`)) as HTMLInputElement[]
+    const filtered = excludeHiddenDateInputContainer
+      ? inputs.filter((el) => !el.closest('[data-testid="hidden-dateinput-container"]'))
+      : inputs
+    if (filtered.length !== 1) {
+      throw new Error(`Expected 1 named input ${name}, got ${filtered.length}`)
+    }
+    return filtered[0]
+  }
+
+  async function fillAllEditableSegments() {
+    for (const segment of getEditableSegments()) {
+      ;(segment as HTMLElement).focus()
+      await pressKey(segment, 'ArrowUp')
+    }
+  }
+
+  function dispatchInputThenChange(el: Element) {
+    el.dispatchEvent(new Event('input', {bubbles: true}))
+    el.dispatchEvent(new Event('change', {bubbles: true}))
+  }
+
+  it('DateField required + native: checkValidity shows FieldError with id referenced by group aria-describedby', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, [
+              h(DateField as any, {name: 'date', isRequired: true}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const group = document.querySelector('[role="group"]') as HTMLElement
+    expect(group).toBeTruthy()
+
+    form.checkValidity()
+    await tick()
+
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toContain('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    expect((group.getAttribute('aria-describedby') || '').split(' ')).toContain(err.id)
+    const field = document.querySelector('.react-aria-DateField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('TimeField required + native: checkValidity shows FieldError with id referenced by group aria-describedby', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, [
+              h(TimeField as any, {name: 'time', isRequired: true}, () => [
+                h(Label as any, null, () => 'Time'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    const group = document.querySelector('[role="group"]') as HTMLElement
+    expect(group).toBeTruthy()
+
+    form.checkValidity()
+    await tick()
+
+    const err = document.querySelector('.react-aria-FieldError') as HTMLElement
+    expect(err).toBeTruthy()
+    expect(err.textContent).toContain('Constraints not satisfied')
+    expect(err.id).toBeTruthy()
+    expect((group.getAttribute('aria-describedby') || '').split(' ')).toContain(err.id)
+    const field = document.querySelector('.react-aria-TimeField') as HTMLElement
+    expect(field.getAttribute('data-invalid')).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('DateField required native error clears after filling segments and dispatching input then change on named input', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, [
+              h(DateField as any, {name: 'date', isRequired: true}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    form.checkValidity()
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    await fillAllEditableSegments()
+    const namedInput = getNamedInput('date', true)
+    dispatchInputThenChange(namedInput)
+    await tick()
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('TimeField required native error clears after filling segments and dispatching input then change on named input', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, [
+              h(TimeField as any, {name: 'time', isRequired: true}, () => [
+                h(Label as any, null, () => 'Time'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    form.checkValidity()
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    await fillAllEditableSegments()
+    const namedInput = getNamedInput('time')
+    dispatchInputThenChange(namedInput)
+    await tick()
+
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('Form validationBehavior="aria" makes DateField/TimeField named inputs not required; DateField aria input type is hidden', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {validationBehavior: 'aria'}, () => [
+              h(DateField as any, {name: 'date', isRequired: true}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+              h(TimeField as any, {name: 'time', isRequired: true}, () => [
+                h(Label as any, null, () => 'Time'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const dateInput = getNamedInput('date', true)
+    expect(dateInput.hasAttribute('required')).toBe(false)
+    expect(dateInput.type).toBe('hidden')
+
+    const timeInput = getNamedInput('time')
+    expect(timeInput.hasAttribute('required')).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('DateField validationBehavior prop overrides Form in both directions', async () => {
+    const wrapper1 = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {validationBehavior: 'aria'}, () => [
+              h(DateField as any, {name: 'native-over', isRequired: true, validationBehavior: 'native'}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+    const nativeOver = getNamedInput('native-over', true)
+    expect(nativeOver.hasAttribute('required')).toBe(true)
+    wrapper1.unmount()
+    document.body.replaceChildren()
+
+    const wrapper2 = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {validationBehavior: 'native'}, () => [
+              h(DateField as any, {name: 'aria-over', isRequired: true, validationBehavior: 'aria'}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+    const ariaOver = getNamedInput('aria-over', true)
+    expect(ariaOver.hasAttribute('required')).toBe(false)
+    wrapper2.unmount()
+  })
+
+  it('server errors render for DateField and TimeField and FieldError has an id', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {validationErrors: {date: 'Server says no.', time: 'Server time no.'}}, () => [
+              h(DateField as any, {name: 'date'}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+              h(TimeField as any, {name: 'time'}, () => [
+                h(Label as any, null, () => 'Time'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const errors = Array.from(document.querySelectorAll('.react-aria-FieldError')) as HTMLElement[]
+    expect(errors.length).toBe(2)
+    expect(errors[0].textContent).toBe('Server says no.')
+    expect(errors[0].id).toBeTruthy()
+    expect(errors[1].textContent).toBe('Server time no.')
+    expect(errors[1].id).toBeTruthy()
+
+    wrapper.unmount()
+  })
+
+  it('reset button clears FieldError (DateField)', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, [
+              h(DateField as any, {name: 'date', isRequired: true}, () => [
+                h(Label as any, null, () => 'Date'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+              h('button', {type: 'reset'}, 'Reset'),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    form.checkValidity()
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    ;(document.querySelector('button[type="reset"]') as HTMLButtonElement).click()
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('reset button clears FieldError (TimeField)', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h(Form as any, {'data-testid': 'form'}, [
+              h(TimeField as any, {name: 'time', isRequired: true}, () => [
+                h(Label as any, null, () => 'Time'),
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any),
+              ]),
+              h('button', {type: 'reset'}, 'Reset'),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const form = document.querySelector('[data-testid="form"]') as HTMLFormElement
+    form.checkValidity()
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeTruthy()
+
+    ;(document.querySelector('button[type="reset"]') as HTMLButtonElement).click()
+    await tick()
+    expect(document.querySelector('.react-aria-FieldError')).toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('without Form: FieldError not rendered when valid and renders when isInvalid', async () => {
+    const wrapper = mountInDoc(
+      defineComponent({
+        setup() {
+          return () =>
+            h('div', [
+              h(DateField as any, {name: 'date', 'aria-label': 'Date'}, () => [
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any, null, () => 'Bad date'),
+              ]),
+              h(TimeField as any, {name: 'time', 'aria-label': 'Time', isInvalid: true}, () => [
+                h(DateInput as any, null, {default: (segment: any) => h(DateSegment as any, {segment})}),
+                h(FieldError as any, null, () => 'Bad time'),
+              ]),
+            ])
+        },
+      }),
+    )
+    await tick()
+
+    const errors = Array.from(document.querySelectorAll('.react-aria-FieldError')) as HTMLElement[]
+    // DateField is valid (no isInvalid) so its FieldError should not render.
+    // TimeField isInvalid so its FieldError should render.
+    expect(errors.length).toBe(1)
+    expect(errors[0].textContent).toBe('Bad time')
+
+    wrapper.unmount()
   })
 })

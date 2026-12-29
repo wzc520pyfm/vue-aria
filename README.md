@@ -423,6 +423,24 @@ Deviations from this brief (explicit):
 - Added CheckboxField / SwitchField / CheckboxGroup / RadioGroup cross-entry server-error rendering cases to `packages/vue-aria-components/src/__tests__/FormBackfill.bundle.test.ts` (cross-entry dist test across `dist` entries), so the backfill coverage shares a single build. No frozen files were modified.
 - The bundle tests (`packages/vue-aria-components/src/__tests__/Toolbar.bundle.test.ts`, `Form.bundle.test.ts`, and `FormBackfill.bundle.test.ts`, including the first two which are outside this slice's allowed file list) now take a shared cross-process lock (`packages/vue-aria-components/src/__tests__/bundleBuildLock.ts`, lock dir in the OS temp dir) around their `dist` clean + `pnpm build` + consumer run. Reason: Vitest runs test files in parallel, so these tests could delete/rebuild `dist` while another was building or importing it, causing flaky TS2307 / `ERR_MODULE_NOT_FOUND` failures on CI (the race also reproduced on the untouched baseline). The lock serializes only these bundle-build tests; their assertions are unchanged.
 
+## Form / FieldError fourth slice (DateField / TimeField backfill)
+
+This slice wires `DateField` and `TimeField` to the existing Form / FieldError surface (no new public exports).
+
+- `DateField` and `TimeField` read `FormContext` for `validationBehavior` in official order (`prop ?? formContext?.validationBehavior ?? 'native'`) and provide a live `FieldErrorContext` at the field root (getters over `isInvalid` / `validationErrors` / `validationDetails` from `useDateField` / `useTimeField`).
+- `FieldErrorContext` is **not** provided inside `provideFieldContexts`. That helper is also used by `DateInputStandalone` (the inner field used by DatePicker/DateRangePicker), and this slice does not wire picker FieldError.
+- `HiddenDateInput` is unchanged. `DateInput` / `DatePicker` / `DateRangePicker` are not wired in this slice.
+- Clicking a reset button clears a required native FieldError for DateField and TimeField.
+- Still not wired to Form / FieldError: DatePicker, DateRangePicker, Select, ComboBox.
+
+Known limitations (this slice / existing behavior):
+- A required native error does not disappear after filling the segments if the field is only blurred or left with Tab. Clearing needs the named form input to receive `input` and then `change` (Vue's `useFormValidation` refreshes the native validity snapshot on `input`, unlike official react-aria which refreshes after every render). This slice does not change `useFormValidation.ts`.
+- After the error disappears, `aria-describedby` may still reference the removed `FieldError` id (same class of pre-existing text-field slot-id residue; `useField.ts` / `useId.ts` unchanged).
+
+Deviations from this brief (explicit):
+- No frozen files were modified. No changes to `useFormValidation.ts`, `useId.ts`, `useFormValidationState.ts`, `useField.ts`, `useToggle.ts`, `Form.ts`, `FieldError.ts`, `Text.ts`, `TextField.ts`, `NumberField.ts`, `SearchField.ts`, `ColorField.ts`, `Checkbox.ts`, `Switch.ts`, `RadioGroup.ts`, `DatePicker.ts`, `Select.ts`, `ComboBox.ts`, or any `package.json`.
+- Added a `DateField` / `TimeField` cross-entry server-error case to `packages/vue-aria-components/src/__tests__/FormBackfill.bundle.test.ts` (shared bundle build lock). No existing assertions changed.
+
 ## Development
 
 Requires [pnpm](https://pnpm.io/) 9.x (see `packageManager` and `engines.pnpm`).
